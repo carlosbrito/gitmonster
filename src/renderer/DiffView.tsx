@@ -1,5 +1,6 @@
 import { useMemo } from "react";
-import type { DiffHunk, DiffTarget, FileDiff } from "../shared/types";
+import type { DiffHunk, DiffTarget, FileDiff, Operation } from "../shared/types";
+import { OPERATION_LABEL } from "./actions/context";
 import { annotateHunk, pairLines, type DiffLineView, type SideCell } from "./diffRows";
 import { useDiffMode } from "./hooks/useDiffMode";
 import { languageFor } from "./syntax";
@@ -17,6 +18,8 @@ export interface DiffViewProps {
   onClose(): void;
   /** Diff de um commit (somente leitura): sem botões de hunk, com este rótulo no lugar do estado. */
   readOnlyLabel?: string;
+  /** Diff de commit de um arquivo que está em conflito na operação em andamento: avisa e leva ao editor. */
+  conflictHint?: { operation: Operation; onOpen(): void };
 }
 
 const CLASS = { " ": "ctx", "+": "add", "-": "del", "\\": "meta" } as const;
@@ -66,7 +69,7 @@ function SplitLines({ lines }: { lines: DiffLineView[] }) {
   );
 }
 
-export function DiffView({ target, diff, conflicted, busy, onHunk, onDiscardHunk, onClose, readOnlyLabel }: DiffViewProps) {
+export function DiffView({ target, diff, conflicted, busy, onHunk, onDiscardHunk, onClose, readOnlyLabel, conflictHint }: DiffViewProps) {
   const [mode, setMode] = useDiffMode();
   const canHunk = !target.untracked && !conflicted && readOnlyLabel === undefined;
   const language = languageFor(target.path);
@@ -92,6 +95,15 @@ export function DiffView({ target, diff, conflicted, busy, onHunk, onDiscardHunk
           </button>
         </span>
       </header>
+      {conflictHint && (
+        <div className="diff-conflict-hint" role="note">
+          <span>
+            Este arquivo está em conflito no {OPERATION_LABEL[conflictHint.operation].toLowerCase()} em andamento. Você está vendo o diff do
+            commit, não o conflito.
+          </span>
+          <button onClick={conflictHint.onOpen}>Abrir editor de conflitos</button>
+        </div>
+      )}
 
       <div className="diff-body">
         {conflicted && <p className="dim pad">Arquivo em conflito: a resolução ainda não é suportada aqui.</p>}

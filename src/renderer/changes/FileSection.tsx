@@ -7,20 +7,22 @@ export interface FileSectionProps {
   collapsed: boolean;
   onToggle(): void;
   /** Botão de ação em lote ao lado do título (aparece quando a seção tem arquivos). */
-  bulk: { label: string; variant: "stage" | "unstage"; disabled: boolean; onClick(): void };
+  bulk?: { label: string; variant: "stage" | "unstage"; disabled: boolean; onClick(): void };
+  /** "alert" destaca a seção (conflitos). */
+  tone?: "alert";
   children: ReactNode;
 }
 
 /** Seção recolhível ("Arquivos não staged (N)" / "Arquivos staged (N)") com o botão de ação em lote. */
-export function FileSection({ title, count, collapsed, onToggle, bulk, children }: FileSectionProps) {
+export function FileSection({ title, count, collapsed, onToggle, bulk, tone, children }: FileSectionProps) {
   return (
-    <section className="fsec">
+    <section className={tone ? `fsec fsec-${tone}` : "fsec"} aria-label={title}>
       <div className="fsec-head">
         <button className={collapsed ? "fsec-title collapsed" : "fsec-title"} aria-expanded={!collapsed} onClick={onToggle}>
           <Icon name="chevron" size={14} />
           {`${title} (${count})`}
         </button>
-        {count > 0 && (
+        {bulk && count > 0 && (
           <button className={`fsec-bulk bulk-${bulk.variant}`} disabled={bulk.disabled} onClick={bulk.onClick}>
             {bulk.label}
           </button>

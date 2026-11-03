@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildResult, hasConflictMarkers, matchLineEndings, parseConflicts, resolveBlock, type ConflictBlock } from "../src/shared/conflict";
+import { buildResult, CONFLICT_KIND_LABEL, conflictKindOf, hasConflictMarkers, matchLineEndings, nextConflict, nextPendingBlock, parseConflicts, resolveBlock, type ConflictBlock } from "../src/shared/conflict";
 
 const FILE = [
   "inicio",
@@ -126,5 +126,63 @@ describe("matchLineEndings", () => {
   });
   it("resolução vazia continua vazia", () => {
     expect(matchLineEndings("", "x\n")).toBe("");
+  });
+});
+
+describe("conflictKindOf", () => {
+  const f = (xy: string) => ({ index: xy[0]!, worktree: xy[1]! });
+  it.each([
+    ["UU", "both-modified"],
+    ["AA", "added-by-both"],
+    ["DU", "deleted-by-us"],
+    ["UD", "deleted-by-them"],
+    ["AU", "added-by-us"],
+    ["UA", "added-by-them"],
+    ["DD", "deleted-by-both"],
+    ["MM", "both-modified"],
+  ])("%s → %s", (xy, kind) => {
+    expect(conflictKindOf(f(xy))).toBe(kind);
+  });
+
+  it("todo tipo tem rótulo por extenso", () => {
+    expect(CONFLICT_KIND_LABEL[conflictKindOf(f("UD"))]).toBe("modificado por nós e removido por eles");
+  });
+});
+
+describe("nextConflict", () => {
+  it("lista vazia → null", () => {
+    expect(nextConflict([], "a")).toBeNull();
+  });
+  it("sem atual → o primeiro", () => {
+    expect(nextConflict(["a", "b"], null)).toBe("a");
+  });
+  it("o seguinte ao atual", () => {
+    expect(nextConflict(["a", "b", "c"], "b")).toBe("c");
+  });
+  it("volta ao início depois do último", () => {
+    expect(nextConflict(["a", "b", "c"], "c")).toBe("a");
+  });
+  it("atual acabou de ser resolvido: segue a ordem anterior", () => {
+    expect(nextConflict(["a", "c"], "b", ["a", "b", "c"])).toBe("c");
+    expect(nextConflict(["b"], "e", ["a", "b", "c", "d", "e"])).toBe("b");
+  });
+  it("só o atual na lista → null", () => {
+    expect(nextConflict(["a"], "a")).toBeNull();
+  });
+});
+
+describe("nextPendingBlock", () => {
+  const done = (set: number[]) => (id: number) => set.includes(id);
+  it("o próximo pendente depois do atual", () => {
+    expect(nextPendingBlock([0, 1, 2, 3], done([1]), 0)).toBe(2);
+  });
+  it("volta ao início", () => {
+    expect(nextPendingBlock([0, 1, 2, 3], done([2, 3]), 2)).toBe(0);
+  });
+  it("sem atual → o primeiro pendente", () => {
+    expect(nextPendingBlock([0, 1, 2], done([0]), null)).toBe(1);
+  });
+  it("todos resolvidos → null", () => {
+    expect(nextPendingBlock([0, 1], done([0, 1]), 0)).toBeNull();
   });
 });

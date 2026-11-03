@@ -236,7 +236,7 @@ await openRepoTab(app, win, conf);
 await view().locator("li.ref").filter({ hasText: "feature" }).first().getByTitle("Fazer merge desta branch na atual").click();
 await win.getByText(/Merge em andamento/).waitFor();
 await waitIdle(win);
-await win.locator('button.file-open[title="c.txt"]').click();
+await win.getByRole("button", { name: "Resolver c.txt" }).click();
 await win.locator(".conflict-block").first().waitFor();
 
 const solve = win.getByRole("button", { name: "✨ Resolver com IA" });

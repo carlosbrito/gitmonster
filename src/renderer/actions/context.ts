@@ -19,7 +19,7 @@ export const OPERATION_LABEL: Record<Operation, string> = {
   rebase: "Rebase",
 };
 
-export const STOPPED_NOTICE = `parou e aguarda você: resolva os conflitos, marque os arquivos com "+" e use Continuar — ou aborte.`;
+export const STOPPED_NOTICE = `parou e aguarda você: resolva os arquivos da seção "Conflitos" e use Continuar — ou aborte.`;
 
 /** Executa uma operação que pode parar no meio e explica o resultado na tela. */
 export function doOperation(ctx: ActionCtx, label: string, op: (root: string) => Promise<OperationResult>): void {

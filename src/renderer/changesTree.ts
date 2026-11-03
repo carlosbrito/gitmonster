@@ -138,3 +138,11 @@ export function changeKind(letter: string): ChangeKind {
       return "other";
   }
 }
+
+/**
+ * Arquivos em conflito na ordem da seção "Conflitos": sempre por caminho, crescente, e sem modo Tree.
+ * São poucos e o caminho inteiro importa; a mesma ordem guia a faixa e a navegação do editor.
+ */
+export function sortedConflicts<T extends { path: string; conflicted: boolean }>(files: readonly T[]): T[] {
+  return sortFiles(files.filter((f) => f.conflicted), "asc");
+}

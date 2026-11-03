@@ -1,35 +1,12 @@
 import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { hasConflictMarkers } from "../../shared/conflict";
+import { conflictKindOf, hasConflictMarkers } from "../../shared/conflict";
 import type { ConflictFile, ConflictKind, ConflictSide, FileChange, RepoStatus } from "../../shared/types";
 import { conflictSides } from "./ConflictSides";
 import { getStatus, GitError, runGit } from "./GitService";
 import { assertSafePath } from "./WorkTree";
 
 const MAX_BYTES = 5 * 1024 * 1024;
-
-/** XY do porcelain (coluna do índice e da árvore) → tipo de conflito. */
-function kindOf(f: FileChange): ConflictKind {
-  const xy = `${f.index}${f.worktree}`;
-  switch (xy) {
-    case "UU":
-      return "both-modified";
-    case "AA":
-      return "added-by-both";
-    case "DU":
-      return "deleted-by-us";
-    case "UD":
-      return "deleted-by-them";
-    case "AU":
-      return "added-by-us";
-    case "UA":
-      return "added-by-them";
-    case "DD":
-      return "deleted-by-both";
-    default:
-      return "both-modified";
-  }
-}
 
 /** Só caminhos que o Git marca como conflitados passam: o renderer não consegue gravar em arquivo qualquer. */
 async function findConflicted(root: string, path: string): Promise<{ file: FileChange; status: RepoStatus }> {
@@ -47,7 +24,7 @@ async function requireConflicted(root: string, path: string): Promise<FileChange
 /** Lê o arquivo em conflito como o Git o deixou (com marcadores). Binário, grande ou não-UTF-8 não são editáveis. */
 export async function getConflict(root: string, path: string): Promise<ConflictFile> {
   const { file, status } = await findConflicted(root, path);
-  const kind = kindOf(file);
+  const kind = conflictKindOf(file);
   const base = { path: file.path, kind, operation: status.operation, sides: await conflictSides(root, status) };
   let buffer: Buffer;
   try {

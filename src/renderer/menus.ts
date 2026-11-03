@@ -15,6 +15,8 @@ export interface MenuActions {
   remotes: ReturnType<typeof remoteActions>;
   discard: ReturnType<typeof discardActions>;
   stage(paths: string[]): void;
+  /** Marca um arquivo em conflito como resolvido (confere os marcadores antes). */
+  markResolved(file: FileChange): void;
   unstage(paths: string[]): void;
   openDiff(target: DiffTarget, file: FileChange): void;
   /** Abre o arquivo no editor externo configurado. */
@@ -171,7 +173,7 @@ export function fileMenu(file: FileChange, staged: boolean, a: MenuActions): Men
     open,
     {
       label: file.conflicted ? "Marcar como resolvido (adicionar ao stage)" : "Adicionar ao stage",
-      onSelect: () => a.stage([file.path]),
+      onSelect: () => (file.conflicted ? a.markResolved(file) : a.stage([file.path])),
     },
     ...(file.conflicted ? [] : [SEP, { label: "Descartar alterações…", danger: true, onSelect: () => a.discard.files([file]) } satisfies MenuEntry]),
     SEP,

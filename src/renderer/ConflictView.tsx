@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
-import { buildResult, matchLineEndings, parseConflicts, type Choice, type ConflictBlock } from "../shared/conflict";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { buildResult, CONFLICT_KIND_LABEL, matchLineEndings, nextPendingBlock, parseConflicts, type Choice, type ConflictBlock } from "../shared/conflict";
 import type { AiConflictResult, ConflictFile, ConflictKind, ConflictSide, ConflictSides, Operation } from "../shared/types";
 import { errorMessage } from "./util";
 
@@ -16,6 +16,30 @@ export interface ConflictViewProps {
   aiReason: string | null;
   /** Pede a resolução de todos os blocos; null se foi bloqueado, cancelado ou falhou. */
   onAiResolve(): Promise<AiConflictResult | null>;
+  /** Posição deste arquivo entre os arquivos em conflito (0 = primeiro; -1 = fora da lista). */
+  position: number;
+  /** Quantos arquivos estão em conflito. */
+  total: number;
+  /** Abre o arquivo em conflito da posição `n`. */
+  onGoto(n: number): void;
+}
+
+const STEPS_KEY = "gitmonster.conflictStepsCollapsed";
+
+function readStepsCollapsed(): boolean {
+  try {
+    return localStorage.getItem(STEPS_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+function writeStepsCollapsed(value: boolean) {
+  try {
+    localStorage.setItem(STEPS_KEY, value ? "1" : "0");
+  } catch {
+    /* sem armazenamento: vale só nesta sessão */
+  }
 }
 
 /** O que a IA disse de um bloco: mostrado junto da proposta para o usuário revisar. */
@@ -23,16 +47,6 @@ interface AiNote {
   explanation: string;
   confidence: number;
 }
-
-const KIND_LABEL: Record<ConflictKind, string> = {
-  "both-modified": "modificado nos dois lados",
-  "added-by-both": "adicionado nos dois lados",
-  "deleted-by-us": "removido por nós e modificado por eles",
-  "deleted-by-them": "modificado por nós e removido por eles",
-  "added-by-us": "adicionado por nós",
-  "added-by-them": "adicionado por eles",
-  "deleted-by-both": "removido nos dois lados",
-};
 
 /** O lado escolhido remove o arquivo? (avisa antes de o usuário clicar) */
 const removesFile = (kind: ConflictKind, side: ConflictSide) =>
@@ -78,7 +92,16 @@ function SideTitle({ side, sides, label }: { side: ConflictSide; sides: Conflict
   );
 }
 
-export function ConflictView({ root, path, busy, onClose, onResolve, onResolveSide, aiReason, onAiResolve }: ConflictViewProps) {
+export function ConflictView({ root, path, busy, onClose, onResolve, onResolveSide, aiReason, onAiResolve, position, total, onGoto }: ConflictViewProps) {
+  const [stepsCollapsed, setStepsCollapsed] = useState(readStepsCollapsed);
+  const toggleSteps = () =>
+    setStepsCollapsed((c) => {
+      writeStepsCollapsed(!c);
+      return !c;
+    });
+  /** Bloco visto por último pelo "Próximo pendente", para seguir a partir dele. */
+  const lastJump = useRef<number | null>(null);
+  const bodyRef = useRef<HTMLDivElement>(null);
   const [file, setFile] = useState<ConflictFile | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [choices, setChoices] = useState<Record<number, Choice | undefined>>({});
@@ -92,6 +115,7 @@ export function ConflictView({ root, path, busy, onClose, onResolve, onResolveSi
     setChoices({});
     setAiNotes({});
     setBeforeAi(null);
+    lastJump.current = null;
     window.gitmonster
       .getConflict(root, path)
       .then((f) => !cancelled && setFile(f))
@@ -105,6 +129,18 @@ export function ConflictView({ root, path, busy, onClose, onResolve, onResolveSi
   const blocks = segments.filter((s): s is ConflictBlock => s.kind === "conflict");
   const built = useMemo(() => buildResult(segments, choices), [segments, choices]);
   const pending = built.unresolved.length;
+  const resolvedCount = blocks.length - pending;
+  const isResolved = (id: number) => choices[id] !== undefined;
+  const blockIds = blocks.map((b) => b.id);
+  const gotoNextPending = () => {
+    // Calculado no clique: o último bloco visitado fica num ref e não renderiza de novo.
+    const target = nextPendingBlock(blockIds, isResolved, lastJump.current);
+    if (target === null) return;
+    lastJump.current = target;
+    bodyRef.current?.querySelector(`[data-block="${target}"]`)?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+  /** Outros arquivos em conflito além deste (o salvar segue para o próximo). */
+  const hasNext = total > (position >= 0 ? 1 : 0);
 
   const choose = (id: number, choice: Choice) => setChoices((prev) => ({ ...prev, [id]: choice }));
 
@@ -134,7 +170,32 @@ export function ConflictView({ root, path, busy, onClose, onResolve, onResolveSi
       <header className="diff-bar">
         <button onClick={onClose}>← Grafo</button>
         <strong>{path}</strong>
-        <span className="dim">conflito{file ? `: ${KIND_LABEL[file.kind]}` : ""}</span>
+        <span className="dim">conflito{file ? `: ${CONFLICT_KIND_LABEL[file.kind]}` : ""}</span>
+        <span className="conflict-nav">
+          {file?.editable && blocks.length > 0 && (
+            <>
+              <span className="dim" aria-live="polite">
+                {resolvedCount} de {blocks.length} blocos resolvidos
+              </span>
+              <button disabled={pending === 0} onClick={gotoNextPending}>
+                Próximo pendente
+              </button>
+            </>
+          )}
+          {total > 0 && position >= 0 && (
+            <span className="conflict-files-nav" aria-label="Arquivos em conflito">
+              <button disabled={total < 2} aria-label="Arquivo em conflito anterior" onClick={() => onGoto((position - 1 + total) % total)}>
+                ‹
+              </button>
+              <span>
+                Arquivo {position + 1} de {total}
+              </span>
+              <button disabled={total < 2} aria-label="Próximo arquivo em conflito" onClick={() => onGoto((position + 1) % total)}>
+                ›
+              </button>
+            </span>
+          )}
+        </span>
       </header>
       {sides && file?.operation && (
         <div className="conflict-context">
@@ -148,7 +209,27 @@ export function ConflictView({ root, path, busy, onClose, onResolve, onResolveSi
         </div>
       )}
 
-      <div className="diff-body">
+      <div className={stepsCollapsed ? "conflict-steps collapsed" : "conflict-steps"}>
+        <button className="link" aria-expanded={!stepsCollapsed} onClick={toggleSteps}>
+          {stepsCollapsed ? "Como resolver ▸" : "Como resolver ▾"}
+        </button>
+        {!stepsCollapsed && (
+          <ol>
+            <li>
+              Em cada bloco, escolha <strong>Usar {sides ? sides.ours.name : "nosso"}</strong>, <strong>Usar {sides ? sides.theirs.name : "deles"}</strong>,{" "}
+              <strong>Ambos</strong> (os dois trechos, na ordem indicada) ou <strong>Editar à mão</strong>. O resultado aparece no fim da página.
+            </li>
+            <li>
+              <strong>Salvar resolução</strong> grava o arquivo e o marca como resolvido{hasNext ? "; o próximo arquivo em conflito abre em seguida" : ""}.
+            </li>
+            <li>
+              Com todos os arquivos resolvidos, clique em <strong>Continuar</strong> na faixa amarela para concluir.
+            </li>
+          </ol>
+        )}
+      </div>
+
+      <div className="diff-body" ref={bodyRef}>
         {error && <p role="alert" className="error">{error}</p>}
         {!file && !error && <p className="dim pad">Carregando…</p>}
 
@@ -181,7 +262,7 @@ export function ConflictView({ root, path, busy, onClose, onResolve, onResolveSi
           blocks.map((block, n) => {
             const choice = choices[block.id];
             return (
-              <section key={block.id} className="conflict-block" aria-label={`Conflito ${n + 1} de ${blocks.length}`}>
+              <section key={block.id} className="conflict-block" data-block={block.id} aria-label={`Conflito ${n + 1} de ${blocks.length}`}>
                 <div className="hunk-bar">
                   <code>
                     Conflito {n + 1} de {blocks.length}
@@ -249,7 +330,7 @@ export function ConflictView({ root, path, busy, onClose, onResolve, onResolveSi
             <pre aria-label="Resultado final">{built.text}</pre>
             <div className="conflict-actions">
               <button disabled={busy || pending > 0} onClick={() => onResolve(built.text)}>
-                Salvar resolução
+                {hasNext ? "Salvar e ir para o próximo" : "Salvar resolução"}
               </button>
               {(["ours", "theirs"] as const).map((side) => (
                 <button key={side} className="link" disabled={busy} onClick={() => onResolveSide(side)}>

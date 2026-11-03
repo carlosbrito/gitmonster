@@ -59,7 +59,7 @@ await pick(conflHash);
 await win.getByRole("button", { name: "Cherry-pick" }).click();
 await win.getByText("Cherry-pick em andamento.").waitFor();
 check("conflito deixa cherry-pick em andamento", w("status", "--porcelain").includes("UU f.txt"));
-await win.getByRole("button", { name: "aborte" }).click();
+await win.locator(".op-banner").getByRole("button", { name: "Abortar" }).click();
 await dialogButton(win, "Abortar").click();
 check("abortar limpa o estado", await until(() => w("status", "--porcelain").trim() === ""));
 

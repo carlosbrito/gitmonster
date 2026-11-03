@@ -1,7 +1,8 @@
-import { useMemo } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { AiTextResult, DiffTarget, FileChange } from "../shared/types";
-import { buildTree, pathsOf, sortFiles } from "./changesTree";
+import { buildTree, pathsOf, sortedConflicts, sortFiles } from "./changesTree";
 import { ChangesHeader } from "./changes/ChangesHeader";
+import { ConflictRow } from "./changes/ConflictRow";
 import { CommitForm } from "./changes/CommitForm";
 import { FileRow } from "./changes/FileRow";
 import { FileSection } from "./changes/FileSection";
@@ -16,6 +17,8 @@ export interface ChangesPanelProps {
   busy: boolean;
   onOpen(target: DiffTarget, file: FileChange): void;
   onStage(paths: string[]): void;
+  /** "Marcar resolvido" num arquivo em conflito (quem recebe confere se restaram marcadores). */
+  onMarkResolved(file: FileChange): void;
   onUnstage(paths: string[]): void;
   /** Descartar alterações não staged (a confirmação é de quem recebe). */
   onDiscard(files: FileChange[]): void;
@@ -30,17 +33,27 @@ export interface ChangesPanelProps {
 }
 
 const isStaged = (f: FileChange) => !f.untracked && !f.conflicted && f.index !== " ";
-const isUnstaged = (f: FileChange) => f.untracked || f.conflicted || f.worktree !== " ";
+const isUnstaged = (f: FileChange) => !f.conflicted && (f.untracked || f.worktree !== " ");
 
 /** Painel direito: cabeçalho, listas de arquivos (Path ou Tree) e formulário de commit. */
-export function ChangesPanel({ files, branch, selected, busy, onOpen, onStage, onUnstage, onDiscard, onFileMenu, onCommit, aiReason, onAiCommitMessage, onAiExplain }: ChangesPanelProps) {
+export function ChangesPanel({ files, branch, selected, busy, onOpen, onStage, onMarkResolved, onUnstage, onDiscard, onFileMenu, onCommit, aiReason, onAiCommitMessage, onAiExplain }: ChangesPanelProps) {
   const ui = useChangesUi();
 
   const staged = useMemo(() => sortFiles(files.filter(isStaged), ui.order), [files, ui.order]);
   const unstaged = useMemo(() => sortFiles(files.filter(isUnstaged), ui.order), [files, ui.order]);
   const stagedTree = useMemo(() => (ui.mode === "tree" ? buildTree(staged, ui.order) : []), [ui.mode, ui.order, staged]);
   const unstagedTree = useMemo(() => (ui.mode === "tree" ? buildTree(unstaged, ui.order) : []), [ui.mode, ui.order, unstaged]);
-  const discardable = unstaged.filter((f) => !f.conflicted);
+  const discardable = unstaged;
+  const conflicts = useMemo(() => sortedConflicts(files), [files]);
+
+  // A seção de conflitos pode ser recolhida, mas reabre quando surgem conflitos de novo.
+  const [conflictsCollapsed, setConflictsCollapsed] = useState(false);
+  const hadConflicts = useRef(conflicts.length > 0);
+  useEffect(() => {
+    const has = conflicts.length > 0;
+    if (has && !hadConflicts.current) setConflictsCollapsed(false);
+    hadConflicts.current = has;
+  }, [conflicts.length]);
 
   const generateReason = aiReason ?? (staged.length === 0 ? "Coloque alterações no stage para gerar a mensagem" : null);
   const explainReason = aiReason ?? (files.length === 0 ? "Não há alterações para explicar" : null);
@@ -66,16 +79,16 @@ export function ChangesPanel({ files, branch, selected, busy, onOpen, onStage, o
     <FileRow
       key={`u:${f.path}`}
       file={f}
-      letter={f.conflicted ? "!" : f.untracked ? "?" : f.worktree}
+      letter={f.untracked ? "?" : f.worktree}
       active={selected?.staged === false && selected.path === f.path}
       actionLabel="+"
-      actionTitle={f.conflicted ? "Marcar como resolvido (adiciona ao stage; confira se não restaram marcadores <<<<<<<)" : "Adicionar ao stage"}
+      actionTitle="Adicionar ao stage"
       busy={busy}
       depth={depth}
       nameOnly={ui.mode === "tree"}
       onOpen={() => onOpen({ path: f.path, staged: false, untracked: f.untracked }, f)}
       onAction={() => onStage([f.path])}
-      {...(f.conflicted ? {} : { onDiscard: () => onDiscard([f]) })}
+      onDiscard={() => onDiscard([f])}
       onMenu={(point) => onFileMenu(point, f, false)}
     />
   );
@@ -95,6 +108,24 @@ export function ChangesPanel({ files, branch, selected, busy, onOpen, onStage, o
         order={ui.order}
         onToggleOrder={ui.toggleOrder}
       />
+
+      {conflicts.length > 0 && (
+        <FileSection title="Conflitos" tone="alert" count={conflicts.length} collapsed={conflictsCollapsed} onToggle={() => setConflictsCollapsed((c) => !c)}>
+          <ul>
+            {conflicts.map((f) => (
+              <ConflictRow
+                key={`c:${f.path}`}
+                file={f}
+                active={selected?.staged === false && selected.path === f.path}
+                busy={busy}
+                onOpen={() => onOpen({ path: f.path, staged: false, untracked: false }, f)}
+                onMarkResolved={() => onMarkResolved(f)}
+                onMenu={(point) => onFileMenu(point, f, false)}
+              />
+            ))}
+          </ul>
+        </FileSection>
+      )}
 
       <FileSection
         title="Arquivos não staged"

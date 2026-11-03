@@ -51,7 +51,7 @@ check("aviso de merge concluído na tela", await until(async () => await win.get
 await refRow(win, "conflita").getByTitle("Fazer merge desta branch na atual").click();
 await win.getByText("Merge em andamento.").waitFor();
 check("merge com conflito deixa merge em andamento", w("status", "--porcelain").includes("UU f.txt"));
-await win.getByRole("button", { name: "aborte" }).click();
+await win.locator(".op-banner").getByRole("button", { name: "Abortar" }).click();
 await dialogButton(win, "Abortar").click();
 check("abortar merge limpa o estado", await until(() => w("status", "--porcelain").trim() === ""));
 check("faixa de merge some", await until(async () => (await win.getByText("Merge em andamento.").count()) === 0));

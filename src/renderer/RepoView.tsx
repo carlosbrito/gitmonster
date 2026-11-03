@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState } from "react";
-import type { AiTextResult, Commit, DiffHunk, PullMode, SearchField } from "../shared/types";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { nextConflict, parseConflicts } from "../shared/conflict";
+import type { AiTextResult, Commit, DiffHunk, FileChange, SearchField } from "../shared/types";
 import { branchActions } from "./actions/branchActions";
 import { commitActions } from "./actions/commitActions";
-import { OPERATION_LABEL, type ActionCtx } from "./actions/context";
+import type { ActionCtx } from "./actions/context";
 import { discardActions } from "./actions/discardActions";
 import { remoteActions } from "./actions/remoteActions";
 import { AiStatus } from "./ai/AiStatus";
@@ -10,6 +11,7 @@ import { ExplainDialog } from "./ai/ExplainDialog";
 import { useAi } from "./ai/useAi";
 import { BlameView } from "./BlameView";
 import { ChangesPanel } from "./ChangesPanel";
+import { sortedConflicts } from "./changesTree";
 import { useContextMenu } from "./ContextMenu";
 import { CommitGraph } from "./CommitGraph";
 import { CommitPanel } from "./CommitPanel";
@@ -19,6 +21,7 @@ import { ErrorDialog } from "./ErrorDialog";
 import { describeError } from "./errorInfo";
 import { FileHistoryView } from "./FileHistoryView";
 import { GitMonitor } from "./GitMonitor";
+import { OperationBanner } from "./OperationBanner";
 import { useDialogs } from "./hooks/useDialogs";
 import { usePullMode } from "./hooks/usePullMode";
 import { useRepoState } from "./hooks/useRepoState";
@@ -154,6 +157,7 @@ export function RepoView({ root, active, onOpenSettings, settingsRev, repoChoice
     remotes,
     discard,
     stage: (paths) => void s.run(() => window.gitmonster.stage(root, paths)),
+    markResolved: (file) => void markResolved(file),
     unstage: (paths) => void s.run(() => window.gitmonster.unstage(root, paths)),
     openDiff: (target, file) => void s.showDiff(target, file),
     openFolder: () => void s.run(() => window.gitmonster.openFolder(root)),
@@ -163,9 +167,54 @@ export function RepoView({ root, active, onOpenSettings, settingsRev, repoChoice
     copy: (text) => void navigator.clipboard?.writeText(text).catch(() => undefined),
   };
 
-  /** Resolve o conflito aberto e, se deu certo, fecha o editor. */
-  const resolveOpenConflict = async (op: () => Promise<unknown>) => {
-    if (await s.run(op)) s.setOpenDiff(null);
+  // ----- conflitos -----
+  const conflicts = useMemo(() => sortedConflicts(status?.files ?? []), [status]);
+  const conflictPaths = conflicts.map((f) => f.path);
+  const openConflict = (file: FileChange) => void s.showDiff({ path: file.path, staged: false, untracked: false }, file);
+
+  /**
+   * Resolve o conflito aberto e segue para o próximo arquivo ainda em conflito (pelo status recarregado);
+   * sem nenhum, fecha o editor e avisa que só falta Continuar.
+   */
+  const resolveOpenConflict = async (path: string, op: () => Promise<unknown>) => {
+    const before = conflictPaths;
+    if (!(await s.run(op))) return;
+    let remaining: FileChange[];
+    try {
+      remaining = sortedConflicts((await window.gitmonster.status(root)).files);
+    } catch (e) {
+      s.setError(errorMessage(e));
+      s.setOpenDiff(null);
+      return;
+    }
+    const next = nextConflict(remaining.map((f) => f.path), path, before);
+    const file = next === null ? undefined : remaining.find((f) => f.path === next);
+    if (file) {
+      openConflict(file);
+      return;
+    }
+    s.setOpenDiff(null);
+    if (status?.operation) s.setNotice("Todos os conflitos resolvidos. Clique em Continuar para concluir.");
+  };
+
+  /** "Marcar resolvido": com marcadores de conflito ainda no arquivo, pede confirmação antes do stage. */
+  const markResolved = async (file: FileChange) => {
+    let blocks = 0;
+    try {
+      const conflict = await window.gitmonster.getConflict(root, file.path);
+      if (conflict.editable) blocks = parseConflicts(conflict.content).filter((seg) => seg.kind === "conflict").length;
+    } catch {
+      // Sem conseguir ler o arquivo, segue sem a conferência (o stage mostra o erro, se houver).
+    }
+    if (blocks > 0) {
+      const what = blocks === 1 ? "1 bloco de conflito" : `${blocks} blocos de conflito`;
+      const ok = await dialogs.ask(
+        `${file.path} ainda tem ${what}. Marcar como resolvido mesmo assim? Os marcadores <<<<<<< irão para o commit.`,
+        "Marcar resolvido",
+      );
+      if (!ok) return;
+    }
+    await s.run(() => window.gitmonster.stage(root, [file.path]));
   };
 
   // Alterações não commitadas viram a linha "// WIP" do grafo.
@@ -218,22 +267,15 @@ export function RepoView({ root, active, onOpenSettings, settingsRev, repoChoice
       )}
 
       {status?.operation && (
-        <p role="status" className="merging">
-          {OPERATION_LABEL[status.operation]} em andamento. Resolva os conflitos (marque os arquivos com &quot;+&quot;) e{" "}
-          <button className="link" disabled={busy} onClick={branches.continueOperation}>
-            continue
-          </button>
-          {status.operation !== "merge" && (
-            <>
-              , <button className="link" disabled={busy} onClick={branches.skipOperation}>pule este passo</button>
-            </>
-          )}{" "}
-          ou{" "}
-          <button className="link" disabled={busy} onClick={branches.abortOperation}>
-            aborte
-          </button>
-          .
-        </p>
+        <OperationBanner
+          operation={status.operation}
+          conflicts={conflicts}
+          busy={busy}
+          onOpen={openConflict}
+          onContinue={branches.continueOperation}
+          onSkip={branches.skipOperation}
+          onAbort={branches.abortOperation}
+        />
       )}
       <AiStatus ai={ai} />
       {s.notice && <p role="status" className="notice">{s.notice}</p>}
@@ -349,8 +391,11 @@ export function RepoView({ root, active, onOpenSettings, settingsRev, repoChoice
               path={openDiff.target.path}
               busy={busy}
               onClose={() => s.setOpenDiff(null)}
-              onResolve={(content) => void resolveOpenConflict(() => window.gitmonster.resolveConflict(root, openDiff.target.path, content))}
-              onResolveSide={(side) => void resolveOpenConflict(() => window.gitmonster.resolveConflictSide(root, openDiff.target.path, side))}
+              onResolve={(content) => void resolveOpenConflict(openDiff.target.path, () => window.gitmonster.resolveConflict(root, openDiff.target.path, content))}
+              onResolveSide={(side) => void resolveOpenConflict(openDiff.target.path, () => window.gitmonster.resolveConflictSide(root, openDiff.target.path, side))}
+              position={conflictPaths.indexOf(openDiff.target.path)}
+              total={conflicts.length}
+              onGoto={(n) => conflicts[n] && openConflict(conflicts[n])}
               aiReason={ai.disabledReason}
               onAiResolve={() => ai.run((id) => window.gitmonster.aiConflict(root, openDiff.target.path, id))}
             />
@@ -366,6 +411,17 @@ export function RepoView({ root, active, onOpenSettings, settingsRev, repoChoice
               onHunk={s.onHunk}
               onClose={() => s.setOpenDiff(null)}
               {...(openDiff.commitHash ? { readOnlyLabel: `commit ${short(openDiff.commitHash)}` } : {})}
+              {...(openDiff.commitHash && status?.operation && conflictPaths.includes(openDiff.target.path)
+                ? {
+                    conflictHint: {
+                      operation: status.operation,
+                      onOpen: () => {
+                        const file = conflicts.find((f) => f.path === openDiff.target.path);
+                        if (file) openConflict(file);
+                      },
+                    },
+                  }
+                : {})}
               {...(workDiffTarget && !workDiffTarget.staged && !workDiffTarget.untracked
                 ? { onDiscardHunk: (i: number, h: DiffHunk) => discard.hunk(workDiffTarget.path, () => s.onDiscardHunk(i, h)) }
                 : {})}
@@ -421,6 +477,7 @@ export function RepoView({ root, active, onOpenSettings, settingsRev, repoChoice
               busy={busy}
               onOpen={(target, file) => void s.showDiff(target, file)}
               onStage={(paths) => void s.run(() => window.gitmonster.stage(root, paths))}
+              onMarkResolved={(file) => void markResolved(file)}
               onUnstage={(paths) => void s.run(() => window.gitmonster.unstage(root, paths))}
               onDiscard={discard.files}
               onFileMenu={(point, file, staged) => contextMenu.open(point, fileMenu(file, staged, menuActions))}

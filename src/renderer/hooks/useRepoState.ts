@@ -210,14 +210,19 @@ export function useRepoState(root: string, active: boolean) {
     };
   }, [root, selected]);
 
+  /** Último pedido de diff: uma resposta atrasada não sobrescreve o que o usuário abriu depois. */
+  const diffRequest = useRef(0);
+
   const showDiff = useCallback(
     async (target: DiffTarget, file: FileChange) => {
+      const req = ++diffRequest.current;
       setOpenDiff({ target, conflicted: file.conflicted, diff: null });
       if (file.conflicted) return;
       try {
         const diff = await window.gitmonster.diff(root, target);
-        setOpenDiff({ target, conflicted: false, diff });
+        if (req === diffRequest.current) setOpenDiff({ target, conflicted: false, diff });
       } catch (e) {
+        if (req !== diffRequest.current) return;
         setError(errorMessage(e));
         setOpenDiff(null);
       }
@@ -228,12 +233,14 @@ export function useRepoState(root: string, active: boolean) {
   const showCommitFile = useCallback(
     async (file: CommitFile) => {
       if (!selected) return;
+      const req = ++diffRequest.current;
       const target: DiffTarget = { path: file.path, staged: false, untracked: false };
       setOpenDiff({ target, conflicted: false, diff: null, commitHash: selected.hash });
       try {
         const diff = await window.gitmonster.commitFileDiff(root, selected.hash, file.path);
-        setOpenDiff({ target, conflicted: false, diff, commitHash: selected.hash });
+        if (req === diffRequest.current) setOpenDiff({ target, conflicted: false, diff, commitHash: selected.hash });
       } catch (e) {
+        if (req !== diffRequest.current) return;
         setError(errorMessage(e));
         setOpenDiff(null);
       }

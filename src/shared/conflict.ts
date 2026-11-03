@@ -3,6 +3,8 @@
  * a partir da escolha feita em cada bloco. Sem dependências, usado no renderer e nos testes.
  */
 
+import type { ConflictKind } from "./types";
+
 export type ConflictSegment =
   | { kind: "text"; text: string }
   | {
@@ -161,4 +163,55 @@ export function matchLineEndings(text: string, sample: string): string {
   const lf = text.replace(/\r\n/g, "\n");
   const body = crlf ? lf.replace(/\n/g, "\r\n") : lf;
   return sample.endsWith("\n") && !body.endsWith("\n") ? body + (crlf ? "\r\n" : "\n") : body;
+}
+
+const KIND_BY_XY: Record<string, ConflictKind> = {
+  UU: "both-modified",
+  AA: "added-by-both",
+  DU: "deleted-by-us",
+  UD: "deleted-by-them",
+  AU: "added-by-us",
+  UA: "added-by-them",
+  DD: "deleted-by-both",
+};
+
+/** XY do porcelain → tipo de conflito; combinações inesperadas contam como "modificado nos dois lados". */
+export function conflictKindOf(file: { index: string; worktree: string }): ConflictKind {
+  return KIND_BY_XY[`${file.index}${file.worktree}`] ?? "both-modified";
+}
+
+/** Descrição por extenso de cada tipo de conflito. */
+export const CONFLICT_KIND_LABEL: Record<ConflictKind, string> = {
+  "both-modified": "modificado nos dois lados",
+  "added-by-both": "adicionado nos dois lados",
+  "deleted-by-us": "removido por nós e modificado por eles",
+  "deleted-by-them": "modificado por nós e removido por eles",
+  "added-by-us": "adicionado por nós",
+  "added-by-them": "adicionado por eles",
+  "deleted-by-both": "removido nos dois lados",
+};
+
+/**
+ * Próximo arquivo em conflito depois de `current` (volta ao início ao passar do fim). Se `current` não está
+ * mais na lista (acabou de ser resolvido), usa `order` (a lista de antes) para achar onde ele estava.
+ */
+export function nextConflict(paths: readonly string[], current: string | null, order: readonly string[] = paths): string | null {
+  if (paths.length === 0) return null;
+  if (current === null) return paths[0]!;
+  const at = order.indexOf(current);
+  if (at < 0) return paths[0]!;
+  for (let step = 1; step <= order.length; step++) {
+    const candidate = order[(at + step) % order.length]!;
+    if (candidate !== current && paths.includes(candidate)) return candidate;
+  }
+  // Arquivos que não estavam na lista anterior.
+  return paths.find((p) => p !== current) ?? null;
+}
+
+/** Próximo bloco sem escolha depois de `currentId` (volta ao início); null se todos têm escolha. */
+export function nextPendingBlock(ids: readonly number[], resolved: (id: number) => boolean, currentId: number | null): number | null {
+  const pending = ids.filter((id) => !resolved(id));
+  if (pending.length === 0) return null;
+  if (currentId === null) return pending[0]!;
+  return pending.find((id) => id > currentId) ?? pending[0]!;
 }
