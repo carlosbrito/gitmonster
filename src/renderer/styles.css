@@ -968,22 +968,6 @@ dialog.settings .field input, dialog.settings .field select { width: 100%; box-s
 .cf-commit:hover:not(:disabled) { filter: brightness(1.1); }
 .cf-commit:disabled { background: color-mix(in srgb, var(--ok) 25%, transparent); color: color-mix(in srgb, var(--fg) 70%, transparent); cursor: not-allowed; opacity: 1; }
 
-/* Nome completo das etiquetas de um commit, quando a coluna BRANCH / TAG não comporta */
-.chip-overlay {
-  position: absolute;
-  left: 6px;
-  z-index: 5;
-  padding: 4px 8px;
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  background: var(--bg);
-  color: var(--fg);
-  box-shadow: 0 4px 14px rgb(0 0 0 / 25%);
-  font-size: 12px;
-  pointer-events: none;
-  word-break: break-all;
-}
-
 /* Seleção em lote das listas de branches */
 .batch-bar { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 2px 8px; font-size: 11px; color: var(--dim); }
 .select-all { display: flex; align-items: center; gap: 4px; cursor: pointer; user-select: none; }

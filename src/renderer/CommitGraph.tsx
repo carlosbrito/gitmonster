@@ -182,9 +182,6 @@ export function CommitGraph(props: CommitGraphProps) {
   /** Maior etiqueta já vista: a coluna só cresce, para não "pular" ao rolar. */
   const [widestChip, setWidestChip] = useState(0);
   const refW = userRefW ?? autoRefWidth(widestChip, width || 800, MIN_REF_W, DEFAULT_REF_W);
-  /** Linhas (índice do commit) cujas etiquetas não couberam inteiras na coluna. */
-  const clippedRows = useRef<Set<number>>(new Set());
-  const [hoverRow, setHoverRow] = useState<number | null>(null);
 
   const chipRects = useRef<ChipRect[]>([]);
   const drag = useRef<DragState | null>(null);
@@ -252,7 +249,6 @@ export function CommitGraph(props: CommitGraphProps) {
     const showTime = w > 520;
 
     chipRects.current = [];
-    clippedRows.current.clear();
     ctx.textBaseline = "middle";
     ctx.lineCap = "round";
 
@@ -369,7 +365,6 @@ export function CommitGraph(props: CommitGraphProps) {
         const text = chipLabel(chip);
         const maxW = remaining;
         const label = fitText(ctx, text, maxW - 14 - icons.length * ICON_W);
-        if (label !== text) clippedRows.current.add(ci);
         const textW = Math.ceil(ctx.measureText(label).width);
         const cw = textW + 14 + icons.length * ICON_W;
         const cy = mid - 10;
@@ -402,7 +397,6 @@ export function CommitGraph(props: CommitGraphProps) {
         shown++;
       }
       if (shown < chips.length) {
-        clippedRows.current.add(ci);
         const more = `+${chips.length - shown}`;
         const mw = ctx.measureText(more).width + 10;
         ctx.fillStyle = theme.dim;
@@ -643,10 +637,6 @@ export function CommitGraph(props: CommitGraphProps) {
         hoverDi.current = di;
         schedule();
       }
-      // Etiquetas que não couberam: o nome completo aparece num overlay ao pairar sobre a coluna.
-      const i = p.x < latest.current.refW ? commitIndexAt(e.clientY) : null;
-      const next = i !== null && i >= 0 && clippedRows.current.has(i) ? i : null;
-      setHoverRow((cur) => (cur === next ? cur : next));
       return;
     }
     if (!d.active && Math.hypot(p.x - d.startX, p.y - d.startY) > 5) {
@@ -725,14 +715,6 @@ export function CommitGraph(props: CommitGraphProps) {
   };
 
   const total = displayCount * ROW_H;
-  const hoverCommit = hoverRow !== null ? commits[hoverRow] : undefined;
-  const hoverOverlay =
-    hoverCommit && scrollRef.current
-      ? {
-          top: 26 + toDisplayIndex(hoverRow!, wipAt) * ROW_H - scrollRef.current.scrollTop,
-          names: chipsFor(hoverCommit, refs).map((c) => c.name),
-        }
-      : null;
   const gW = graphWidth(maxLane, width || 800, refW, userGraphW);
   return (
     <div className="graph-wrap">
@@ -781,7 +763,6 @@ export function CommitGraph(props: CommitGraphProps) {
         onPointerUp={() => endDrag(true)}
         onPointerCancel={() => endDrag(false)}
         onPointerLeave={() => {
-          setHoverRow(null);
           hoverDi.current = -1;
           schedule();
         }}
@@ -789,13 +770,6 @@ export function CommitGraph(props: CommitGraphProps) {
         <canvas ref={canvasRef} className="graph-canvas" />
         <div style={{ height: Math.max(0, total - size.current.h) }} />
       </div>
-      {hoverOverlay && (
-        <div className="chip-overlay" style={{ top: hoverOverlay.top, maxWidth: Math.max(refW, 320) }}>
-          {hoverOverlay.names.map((n) => (
-            <div key={n}>{n}</div>
-          ))}
-        </div>
-      )}
     </div>
   );
 }
