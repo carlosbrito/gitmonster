@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { buildResult, parseConflicts } from "../src/shared/conflict";
-import { getConflict, resolveConflict, resolveConflictSide } from "../src/main/git/Conflicts";
+import { getConflict, reopenConflicts, resolveConflict, resolveConflictSide, snapshotConflict } from "../src/main/git/Conflicts";
 import { getStatus } from "../src/main/git/GitService";
 
 describe("conflitos com git real", () => {
@@ -220,5 +220,35 @@ describe("conflitos com git real", () => {
 
     expect(c.editable).toBe(false);
     expect(c.reason).toMatch(/binário/);
+  });
+
+  it("reopenConflicts devolve o arquivo resolvido ao conflito, com marcadores e estágios iguais aos de antes", async () => {
+    conflictOnA();
+    const stagesBefore = git("ls-files", "-u");
+    const contentBefore = read("a.txt");
+    const snapshot = await snapshotConflict(dir, "a.txt");
+    await resolveConflict(dir, "a.txt", "linha 1\nresolvido\nlinha 3\n");
+    expect(git("ls-files", "-u")).toBe("");
+
+    const r = await reopenConflicts(dir, [{ snapshot, applied: "linha 1\nresolvido\nlinha 3\n" }]);
+
+    expect(r).toEqual({ reopened: ["a.txt"], skipped: [] });
+    expect(git("ls-files", "-u")).toBe(stagesBefore);
+    expect(read("a.txt")).toBe(contentBefore);
+    expect((await getStatus(dir)).files.find((f) => f.path === "a.txt")?.conflicted).toBe(true);
+  });
+
+  it("reopenConflicts não reverte arquivo alterado depois de resolvido", async () => {
+    conflictOnA();
+    const snapshot = await snapshotConflict(dir, "a.txt");
+    await resolveConflict(dir, "a.txt", "linha 1\nresolvido\nlinha 3\n");
+    write("a.txt", "mexido à mão\n");
+
+    const r = await reopenConflicts(dir, [{ snapshot, applied: "linha 1\nresolvido\nlinha 3\n" }]);
+
+    expect(r.reopened).toEqual([]);
+    expect(r.skipped[0]!.reason).toBe("a.txt foi alterado depois da IA e não foi revertido.");
+    expect(git("ls-files", "-u")).toBe("");
+    expect(read("a.txt")).toBe("mexido à mão\n");
   });
 });

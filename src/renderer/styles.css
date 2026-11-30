@@ -1199,3 +1199,19 @@ body.resizing-row, body.resizing-row * { cursor: row-resize !important; user-sel
 .conflict-steps.collapsed { padding-bottom: 4px; }
 .conflict-steps ol { margin: 4px 0 0; padding-left: 20px; }
 .conflict-steps li { margin: 2px 0; }
+
+/* ----- resolver todos com IA ----- */
+.bulk-ai { color: var(--ai); border-color: var(--ai); background: color-mix(in srgb, var(--ai) 14%, transparent); }
+.bulk-ai:hover:not(:disabled) { background: color-mix(in srgb, var(--ai) 28%, transparent); }
+.fsec-bulk-wrap { display: inline-flex; }
+.ai-badge { margin-left: 6px; padding: 0 5px; border-radius: 3px; font-size: 10px; font-weight: 600; white-space: nowrap; color: var(--ai); background: color-mix(in srgb, var(--ai) 16%, transparent); }
+.ai-badge.review { color: var(--warn); background: color-mix(in srgb, var(--warn) 18%, transparent); }
+.conflict-batch { max-width: 640px; width: 90vw; }
+.conflict-batch progress { width: 100%; margin: 0 0 12px; accent-color: var(--ai); }
+.conflict-batch ul { max-height: 30vh; margin: 4px 0 10px; padding-left: 18px; overflow: auto; }
+.conflict-batch li { margin: 2px 0; word-break: break-all; }
+.batch-group h4 { margin: 10px 0 2px; font-size: 12px; }
+.batch-applied h4 { color: var(--ok); }
+.batch-review h4 { color: var(--warn); }
+.batch-failed h4 { color: var(--danger); }
+.batch-skipped p, .batch-group + p { margin-top: 8px; }

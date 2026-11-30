@@ -68,3 +68,63 @@ export async function resolveConflictSide(root: string, path: string, side: Conf
     throw e;
   }
 }
+
+/** O arquivo em conflito como estava antes de ser resolvido: texto com marcadores e entradas 1/2/3 do índice. */
+export interface ConflictSnapshot {
+  path: string;
+  content: string;
+  /** Saída de `git ls-files -u -z` (formato aceito por `update-index -z --index-info`). */
+  stages: string;
+}
+
+/** Guarda o que é preciso para devolver o arquivo ao estado de conflito depois de resolvido. */
+export async function snapshotConflict(root: string, path: string): Promise<ConflictSnapshot> {
+  const file = await requireConflicted(root, path);
+  const content = await readFile(join(root, file.path), "utf8");
+  const stages = await runGit(root, ["--literal-pathspecs", "ls-files", "-u", "-z", "--", file.path]);
+  if (stages === "") throw new Error("Este arquivo não está em conflito.");
+  return { path: file.path, content, stages };
+}
+
+export interface ReopenItem {
+  snapshot: ConflictSnapshot;
+  /** O que foi gravado ao resolver; se o arquivo mudou desde então, não é revertido. */
+  applied: string;
+}
+
+/**
+ * Devolve cada arquivo ao estado de conflito: recoloca as entradas 1/2/3 no índice e regrava o texto com marcadores.
+ * Arquivo alterado depois de resolvido, ou que já voltou a ficar em conflito, é pulado com o motivo.
+ */
+export async function reopenConflicts(root: string, items: readonly ReopenItem[]): Promise<{ reopened: string[]; skipped: { path: string; reason: string }[] }> {
+  const reopened: string[] = [];
+  const skipped: { path: string; reason: string }[] = [];
+  const status = await getStatus(root);
+  for (const { snapshot, applied } of items) {
+    const path = assertSafePath(snapshot.path);
+    if (status.files.some((f) => f.conflicted && f.path === path)) {
+      skipped.push({ path, reason: `${path} já está em conflito.` });
+      continue;
+    }
+    let current: string | null;
+    try {
+      current = await readFile(join(root, path), "utf8");
+    } catch {
+      current = null;
+    }
+    if (current !== applied) {
+      skipped.push({ path, reason: `${path} foi alterado depois da IA e não foi revertido.` });
+      continue;
+    }
+    // Uma entrada com modo 0 tira o caminho do índice; depois entram os estágios do conflito.
+    const oid = /^\d+ ([0-9a-f]+) /.exec(snapshot.stages)?.[1];
+    if (!oid) {
+      skipped.push({ path, reason: `${path}: não foi possível restaurar o conflito.` });
+      continue;
+    }
+    await runGit(root, ["update-index", "-z", "--index-info"], { input: `0 ${"0".repeat(oid.length)}\t${path}\0${snapshot.stages}` });
+    await writeFile(join(root, path), snapshot.content, "utf8");
+    reopened.push(path);
+  }
+  return { reopened, skipped };
+}

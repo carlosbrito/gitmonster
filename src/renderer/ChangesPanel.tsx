@@ -30,13 +30,22 @@ export interface ChangesPanelProps {
   /** Gera a mensagem do commit; null se foi bloqueado, cancelado ou falhou (o erro aparece na faixa da IA). */
   onAiCommitMessage(amend: boolean): Promise<AiTextResult | null>;
   onAiExplain(): void;
+  /** "Resolver todos com IA" no cabeçalho da seção Conflitos (só com operação em andamento). */
+  aiBatch?: { reason: string | null; onResolveAll(): void } | null;
+  /** Arquivos em conflito com proposta da IA para revisar. */
+  aiReview?: ReadonlySet<string>;
+  /** Arquivos que a IA resolveu sozinha (marca "✨ IA" na lista staged). */
+  aiApplied?: ReadonlySet<string>;
 }
+
+const NONE: ReadonlySet<string> = new Set();
+const AI_APPLIED_BADGE = { label: "✨ IA", title: "Resolvido automaticamente pela IA; confira antes de continuar" };
 
 const isStaged = (f: FileChange) => !f.untracked && !f.conflicted && f.index !== " ";
 const isUnstaged = (f: FileChange) => !f.conflicted && (f.untracked || f.worktree !== " ");
 
 /** Painel direito: cabeçalho, listas de arquivos (Path ou Tree) e formulário de commit. */
-export function ChangesPanel({ files, branch, selected, busy, onOpen, onStage, onMarkResolved, onUnstage, onDiscard, onFileMenu, onCommit, aiReason, onAiCommitMessage, onAiExplain }: ChangesPanelProps) {
+export function ChangesPanel({ files, branch, selected, busy, onOpen, onStage, onMarkResolved, onUnstage, onDiscard, onFileMenu, onCommit, aiReason, onAiCommitMessage, onAiExplain, aiBatch = null, aiReview = NONE, aiApplied = NONE }: ChangesPanelProps) {
   const ui = useChangesUi();
 
   const staged = useMemo(() => sortFiles(files.filter(isStaged), ui.order), [files, ui.order]);
@@ -72,6 +81,7 @@ export function ChangesPanel({ files, branch, selected, busy, onOpen, onStage, o
       onOpen={() => onOpen({ path: f.path, staged: true, untracked: false }, f)}
       onAction={() => onUnstage(pathsOf(f))}
       onMenu={(point) => onFileMenu(point, f, true)}
+      {...(aiApplied.has(f.path) ? { badge: AI_APPLIED_BADGE } : {})}
     />
   );
 
@@ -110,7 +120,24 @@ export function ChangesPanel({ files, branch, selected, busy, onOpen, onStage, o
       />
 
       {conflicts.length > 0 && (
-        <FileSection title="Conflitos" tone="alert" count={conflicts.length} collapsed={conflictsCollapsed} onToggle={() => setConflictsCollapsed((c) => !c)}>
+        <FileSection
+          title="Conflitos"
+          tone="alert"
+          count={conflicts.length}
+          collapsed={conflictsCollapsed}
+          onToggle={() => setConflictsCollapsed((c) => !c)}
+          {...(aiBatch
+            ? {
+                bulk: {
+                  label: "✨ Resolver todos com IA",
+                  variant: "ai" as const,
+                  disabled: busy || aiBatch.reason !== null,
+                  title: aiBatch.reason ?? "Pede à IA a resolução de todos os arquivos em conflito de uma vez",
+                  onClick: aiBatch.onResolveAll,
+                },
+              }
+            : {})}
+        >
           <ul>
             {conflicts.map((f) => (
               <ConflictRow
@@ -121,6 +148,7 @@ export function ChangesPanel({ files, branch, selected, busy, onOpen, onStage, o
                 onOpen={() => onOpen({ path: f.path, staged: false, untracked: false }, f)}
                 onMarkResolved={() => onMarkResolved(f)}
                 onMenu={(point) => onFileMenu(point, f, false)}
+                aiReview={aiReview.has(f.path)}
               />
             ))}
           </ul>

@@ -35,6 +35,25 @@ git(conf, "switch", "main");
 writeFileSync(`${conf}/c.txt`, "linha 1\nnosso\nlinha 3\n");
 git(conf, "commit", "-am", "main");
 
+// ---------- repositório 3: vários conflitos, para o "Resolver todos com IA" ----------
+const lote = `${sb.base}/lote`;
+execFileSync("git", ["init", "-b", "main", lote], { stdio: "ignore" });
+identity(lote);
+const loteFiles = (side) => {
+  writeFileSync(`${lote}/alta.txt`, `linha 1\n${side}\nlinha 3\n`);
+  writeFileSync(`${lote}/baixa.txt`, `linha 1\n${side}\nlinha 3\n`);
+  writeFileSync(`${lote}/img.bin`, Buffer.from(`${side}\0binário`));
+};
+loteFiles("base");
+git(lote, "add", "-A");
+git(lote, "commit", "-m", "base");
+git(lote, "switch", "-c", "feature");
+loteFiles("deles");
+git(lote, "commit", "-am", "feature");
+git(lote, "switch", "main");
+loteFiles("nosso");
+git(lote, "commit", "-am", "main");
+
 // ---------- provedor de IA de mentira ----------
 const requests = [];
 let hold = false;
@@ -43,6 +62,8 @@ const reply = (prompt) => {
   if (prompt.includes("Explain uncommitted local changes")) return "<summary>Resumo das alterações</summary><body>Explicação detalhada</body>";
   if (prompt.includes("name Git stashes")) return "<summary>WIP: stash da IA</summary>";
   if (prompt.includes("Pull Request descriptions")) return "<summary>feat: PR gerado</summary><body>Descrição gerada do PR</body>";
+  if (prompt.includes("resolving Git merge conflicts") && prompt.includes('The file "alta.txt"')) return "<resolved>\nalta pela IA\n</resolved><explanation>Certeza</explanation><confidence>0.95</confidence>";
+  if (prompt.includes("resolving Git merge conflicts") && prompt.includes('The file "baixa.txt"')) return "<resolved>\nbaixa pela IA\n</resolved><explanation>Dúvida</explanation><confidence>0.4</confidence>";
   if (prompt.includes("resolving Git merge conflicts")) return "<resolved>\nresolvido pela IA\n</resolved><explanation>Junta os dois lados</explanation><confidence>0.8</confidence>";
   return "<summary>?</summary>";
 };
@@ -262,6 +283,38 @@ await text.fill("resolvido pela IA e ajustado\n");
 await win.getByRole("button", { name: "Salvar resolução" }).click();
 check("o arquivo é gravado com o texto revisado pelo usuário", await until(() => readFileSync(`${conf}/c.txt`, "utf8") === "linha 1\nresolvido pela IA e ajustado\nlinha 3\n"), readFileSync(`${conf}/c.txt`, "utf8"));
 check("o arquivo resolvido vai para o stage", await until(() => git(conf, "diff", "--cached", "--name-only").includes("c.txt") && !git(conf, "status", "--porcelain").includes("UU")));
+
+// ----- resolver todos com IA -----
+await win.getByRole("button", { name: "Nova aba" }).click();
+await win.getByRole("heading", { name: "Recentes" }).waitFor();
+await openRepoTab(app, win, lote);
+await view().locator("li.ref").filter({ hasText: "feature" }).first().getByTitle("Fazer merge desta branch na atual").click();
+await view().locator(".op-banner strong", { hasText: "3 arquivos em conflito" }).waitFor();
+await waitIdle(win);
+const loteBefore = requests.length;
+await view().locator(".op-banner").getByRole("button", { name: "✨ Resolver todos com IA" }).click();
+const batchDlg = win.getByRole("dialog", { name: "Resolver todos com IA" });
+await batchDlg.getByText(/2 arquivos em conflito serão enviados/).waitFor();
+check("a confirmação lista o binário como resolução manual", (await batchDlg.innerText()).includes("img.bin"));
+check("nada é enviado antes de confirmar", requests.length === loteBefore);
+await batchDlg.getByRole("button", { name: "Resolver 2 arquivos" }).click();
+await batchDlg.getByRole("region", { name: "Resolvidos pela IA" }).waitFor({ timeout: 10000 });
+check("um pedido por arquivo elegível", requests.length === loteBefore + 2, String(requests.length - loteBefore));
+const summary = await batchDlg.innerText();
+check("o resumo separa resolvidos, para revisar e ignorados", /Resolvidos pela IA \(1\)/.test(summary) && /Para revisar \(1\)/.test(summary) && /Ignorados \(1\)/.test(summary), summary);
+check("confiança alta: gravado e no stage", readFileSync(`${lote}/alta.txt`, "utf8") === "linha 1\nalta pela IA\nlinha 3\n" && git(lote, "diff", "--cached", "--name-only").includes("alta.txt"));
+check("confiança baixa: nada gravado", readFileSync(`${lote}/baixa.txt`, "utf8").includes("<<<<<<<"));
+await batchDlg.getByRole("button", { name: "Fechar" }).click();
+check("selo 'IA: revisar' no arquivo pendente", await until(async () => (await view().locator(".conflict-row .ai-badge.review").count()) === 1));
+check("marca '✨ IA' no arquivo aplicado", (await view().locator("li.file .ai-badge:not(.review)").count()) === 1);
+
+await win.getByRole("button", { name: "Resolver baixa.txt" }).click();
+await win.locator(".ai-note").waitFor();
+check("o editor abre com a proposta pendente", (await win.getByLabel("Texto final do conflito 1").inputValue()) === "baixa pela IA\n" && (await win.locator(".ai-note").innerText()).includes("confiança 40%"));
+check("abrir a proposta não chama a IA de novo", requests.length === loteBefore + 2);
+
+await view().locator(".op-banner").getByRole("button", { name: "Desfazer resoluções da IA" }).click();
+check("desfazer devolve o arquivo aplicado ao conflito", await until(() => git(lote, "status", "--porcelain").includes("UU alta.txt") && readFileSync(`${lote}/alta.txt`, "utf8").includes("<<<<<<<")));
 
 check("sem erros de console/página (parte 2)", errors.length === 0, JSON.stringify(errors));
 await app.close();

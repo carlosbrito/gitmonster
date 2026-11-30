@@ -22,6 +22,10 @@ export interface ConflictViewProps {
   total: number;
   /** Abre o arquivo em conflito da posição `n`. */
   onGoto(n: number): void;
+  /** Proposta que o "Resolver todos com IA" deixou para revisão: entra nos blocos ao abrir, como no "Resolver com IA". */
+  pendingAi?: AiConflictResult | null;
+  /** A proposta pendente não bate com o arquivo (mudou desde então) e foi ignorada. */
+  onPendingAiStale?(): void;
 }
 
 const STEPS_KEY = "gitmonster.conflictStepsCollapsed";
@@ -92,7 +96,7 @@ function SideTitle({ side, sides, label }: { side: ConflictSide; sides: Conflict
   );
 }
 
-export function ConflictView({ root, path, busy, onClose, onResolve, onResolveSide, aiReason, onAiResolve, position, total, onGoto }: ConflictViewProps) {
+export function ConflictView({ root, path, busy, onClose, onResolve, onResolveSide, aiReason, onAiResolve, position, total, onGoto, pendingAi = null, onPendingAiStale }: ConflictViewProps) {
   const [stepsCollapsed, setStepsCollapsed] = useState(readStepsCollapsed);
   const toggleSteps = () =>
     setStepsCollapsed((c) => {
@@ -145,13 +149,31 @@ export function ConflictView({ root, path, busy, onClose, onResolve, onResolveSi
   const choose = (id: number, choice: Choice) => setChoices((prev) => ({ ...prev, [id]: choice }));
 
   /** A proposta da IA entra como texto editável em cada bloco; nada é gravado até o usuário salvar. */
-  const resolveWithAi = async () => {
-    const result = await onAiResolve();
-    if (!result || result.resolutions.length !== blocks.length) return;
+  const applyAi = (result: AiConflictResult) => {
     setBeforeAi((prev) => prev ?? choices);
     setChoices(Object.fromEntries(blocks.map((b, n) => [b.id, { custom: matchLineEndings(result.resolutions[n]!.resolved, b.ours + b.theirs) }])));
     setAiNotes(Object.fromEntries(blocks.map((b, n) => [b.id, { explanation: result.resolutions[n]!.explanation, confidence: result.resolutions[n]!.confidence }])));
   };
+
+  const resolveWithAi = async () => {
+    const result = await onAiResolve();
+    if (!result || result.resolutions.length !== blocks.length) return;
+    applyAi(result);
+  };
+
+  // Proposta pendente do lote: aplicada uma vez, assim que o arquivo carrega.
+  const pendingRef = useRef({ pendingAi, onPendingAiStale });
+  pendingRef.current = { pendingAi, onPendingAiStale };
+  useEffect(() => {
+    const { pendingAi: proposal, onPendingAiStale: stale } = pendingRef.current;
+    if (!file || !proposal) return;
+    if (!file.editable || proposal.resolutions.length !== blocks.length) {
+      stale?.();
+      return;
+    }
+    applyAi(proposal);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [file]);
 
   const undoAi = () => {
     if (!beforeAi) return;

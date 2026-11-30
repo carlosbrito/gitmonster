@@ -288,6 +288,8 @@ export interface AiSettings {
   sendCodeApproved: Record<AiProvider, boolean>;
   globalInstructions: string;
   features: Record<AiFeature, AiFeatureSettings>;
+  /** "Resolver todos com IA" grava sozinho o arquivo cuja menor confiança entre os blocos atinge este valor (0,5 a 1; 1 = nunca). */
+  conflictAutoApplyThreshold: number;
 }
 
 /** O que o renderer vê: as preferências mais quais provedores já têm chave guardada. */
@@ -326,6 +328,39 @@ export interface AiConflictResolution {
 export interface AiConflictResult {
   resolutions: AiConflictResolution[];
   truncated: boolean;
+}
+
+/** Arquivos em conflito que podem ir para a IA e os que ficam para resolução manual. */
+export interface AiConflictBatchPlan {
+  eligible: string[];
+  skipped: { path: string; reason: string }[];
+}
+
+/** O que aconteceu com cada arquivo no "Resolver todos com IA". */
+export type AiConflictBatchItem =
+  | { path: string; status: "applied"; minConfidence: number }
+  | { path: string; status: "review"; result: AiConflictResult; reason: string | null }
+  | { path: string; status: "failed"; reason: string }
+  | { path: string; status: "skipped"; reason: string }
+  | { path: string; status: "notProcessed" };
+
+export interface AiConflictBatchProgress {
+  batchId: string;
+  done: number;
+  total: number;
+  /** Arquivo que acabou de começar (com `item` null) ou de terminar. */
+  current: string;
+  item: AiConflictBatchItem | null;
+}
+
+export interface AiConflictBatchResult {
+  items: AiConflictBatchItem[];
+  cancelled: boolean;
+}
+
+export interface AiReopenResult {
+  reopened: string[];
+  skipped: { path: string; reason: string }[];
 }
 
 export type AiExplainTarget = { kind: "worktree" } | { kind: "commit"; hash: string };
@@ -504,6 +539,12 @@ export interface GitMonsterApi {
   aiExplain(root: string, target: AiExplainTarget, requestId: string): Promise<AiTextResult>;
   aiStashMessage(root: string, includeUntracked: boolean, requestId: string): Promise<AiTextResult>;
   aiConflict(root: string, path: string, requestId: string): Promise<AiConflictResult>;
+  aiConflictBatchPlan(root: string): Promise<AiConflictBatchPlan>;
+  /** Resolve os arquivos com a IA; o progresso chega por `onAiConflictBatchProgress`. Cancela com `aiCancel(batchId)`. */
+  aiConflictBatch(root: string, paths: string[], batchId: string): Promise<AiConflictBatchResult>;
+  onAiConflictBatchProgress(listener: (progress: AiConflictBatchProgress) => void): () => void;
+  /** Devolve ao estado de conflito os arquivos que a IA aplicou. */
+  aiReopenConflicts(root: string, paths: string[]): Promise<AiReopenResult>;
   aiPullRequest(root: string, base: string, requestId: string): Promise<AiTextResult>;
   aiCancel(requestId: string): Promise<void>;
   updaterState(): Promise<UpdaterState>;

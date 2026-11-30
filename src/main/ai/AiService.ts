@@ -1,16 +1,23 @@
 import {
   AI_PROVIDERS,
+  type AiConflictBatchItem,
+  type AiConflictBatchPlan,
+  type AiConflictBatchProgress,
+  type AiConflictBatchResult,
   type AiConflictResult,
   type AiExplainTarget,
   type AiFeature,
   type AiModelList,
   type AiProvider,
+  type AiReopenResult,
   type AiSettings,
   type AiSettingsView,
   type AiTextResult,
 } from "../../shared/types";
 import type { SettingsIo } from "../Settings";
 import { CANCELLED_MESSAGE } from "../../shared/aiProviders";
+import { applyResolutions } from "../../shared/conflict";
+import { reopenConflicts, resolveConflict, snapshotConflict, type ReopenItem } from "../git/Conflicts";
 import * as git from "./AiGit";
 import { assertAiProvider, type AiKeyStore, validateAiKey } from "./AiKeyStore";
 import { loadAiSettings, saveAiSettings, validateBaseUrl } from "./AiSettings";
@@ -20,6 +27,10 @@ import { createAiClient, PROVIDERS } from "./providers";
 import { AiError, type AiClient } from "./providers/types";
 import { combineInstructions, commitMessagePrompt, conflictPrompt, explainPrompt, FEATURE_LIMITS, pullRequestPrompt, stashMessagePrompt } from "./templates";
 
+/** Pedidos simultâneos no "Resolver todos com IA": rápido o bastante sem esbarrar no limite de taxa dos provedores. */
+export const CONFLICT_BATCH_CONCURRENCY = 3;
+
+const messageOf = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 /** Folga para a nota de arquivos omitidos, que só é montada depois de medir o resto do prompt. */
 const NOTE_MARGIN = 3000;
@@ -42,6 +53,15 @@ interface Prepared {
 export function createAiService(deps: AiServiceDeps) {
   let cached: AiSettings | null = null;
   const requests = new Map<string, AbortController>();
+  /** Por repositório, os arquivos que o lote resolveu sozinho: o que é preciso para desfazer. */
+  const appliedByRoot = new Map<string, Map<string, ReopenItem>>();
+  /** Gravar e dar `git add` um arquivo por vez: pedidos paralelos não podem disputar o index.lock. */
+  let writeQueue: Promise<unknown> = Promise.resolve();
+  const serialized = <T>(work: () => Promise<T>): Promise<T> => {
+    const next = writeQueue.then(work, work);
+    writeQueue = next.catch(() => {});
+    return next;
+  };
 
   async function settings(): Promise<AiSettings> {
     cached ??= await loadAiSettings(deps.settingsFile, deps.io);
@@ -107,6 +127,45 @@ export function createAiService(deps: AiServiceDeps) {
     if (PROVIDERS[safe].keyRequired && secret === null) throw new Error("Informe a chave da API para testar a conexão.");
     const models = await createAiClient(safe, url, secret, deps.fetchImpl).listModels();
     return { models, recommended: PROVIDERS[safe].recommendedModel };
+  }
+
+  /** Pede à IA a resolução dos blocos de um arquivo; se não couber, abre mão do entorno antes de desistir. */
+  async function resolveConflictFile(root: string, path: string, p: Prepared, signal: AbortSignal): Promise<{ result: AiConflictResult; text: string }> {
+    const content = await git.conflictContent(root, path);
+    const build = (bs: typeof content.blocks) => conflictPrompt({ path, blocks: bs, instructions: p.instructions });
+    let used = content.blocks;
+    let truncated = false;
+    const limit = maxPromptChars();
+    if (build(used).length > limit) {
+      used = used.map((b) => ({ ...b, before: "", after: "" }));
+      truncated = true;
+      if (build(used).length > limit) throw new Error("Os conflitos deste arquivo são grandes demais para a IA. Resolva-os à mão.");
+    }
+    const resolutions = parseConflictResolutions(await run("conflict", p, build(used), signal), used.length);
+    return { result: { resolutions, truncated }, text: content.text };
+  }
+
+  /** Resolve um arquivo do lote e, com confiança suficiente e o arquivo intacto, grava e coloca no stage. */
+  async function batchItem(root: string, path: string, p: Prepared, threshold: number, signal: AbortSignal): Promise<AiConflictBatchItem> {
+    try {
+      const { result, text } = await resolveConflictFile(root, path, p, signal);
+      const minConfidence = Math.min(...result.resolutions.map((r) => r.confidence));
+      if (minConfidence < threshold) return { path, status: "review", result, reason: null };
+      return await serialized(async (): Promise<AiConflictBatchItem> => {
+        if (signal.aborted) return { path, status: "review", result, reason: null };
+        const snapshot = await snapshotConflict(root, path);
+        if (snapshot.content !== text) return { path, status: "review", result, reason: "O arquivo mudou enquanto a IA o resolvia: revise antes de salvar." };
+        const applied = applyResolutions(text, result.resolutions.map((r) => r.resolved));
+        await resolveConflict(root, path, applied);
+        let byPath = appliedByRoot.get(root);
+        if (!byPath) appliedByRoot.set(root, (byPath = new Map()));
+        byPath.set(snapshot.path, { snapshot, applied });
+        return { path, status: "applied", minConfidence };
+      });
+    } catch (e) {
+      if (signal.aborted) return { path, status: "notProcessed" };
+      return { path, status: "failed", reason: messageOf(e) };
+    }
   }
 
   const textResult = (raw: string, truncated: boolean): AiTextResult => ({ ...parseSummaryBody(raw), truncated });
@@ -198,22 +257,63 @@ export function createAiService(deps: AiServiceDeps) {
     },
 
     async conflict(root: string, path: string, requestId: string): Promise<AiConflictResult> {
-      return tracked(requestId, async (signal) => {
-        const p = await prepare("conflict");
-        const { blocks } = await git.conflictContent(root, path);
-        const build = (bs: typeof blocks) => conflictPrompt({ path, blocks: bs, instructions: p.instructions });
-        let used = blocks;
-        let truncated = false;
-        const limit = maxPromptChars();
-        if (build(used).length > limit) {
-          // Primeiro abre mão do entorno; se ainda não couber, o arquivo é grande demais para a IA.
-          used = blocks.map((b) => ({ ...b, before: "", after: "" }));
-          truncated = true;
-          if (build(used).length > limit) throw new Error("Os conflitos deste arquivo são grandes demais para a IA. Resolva-os à mão.");
+      return tracked(requestId, async (signal) => (await resolveConflictFile(root, path, await prepare("conflict"), signal)).result);
+    },
+
+    conflictBatchPlan: (root: string): Promise<AiConflictBatchPlan> => git.conflictBatchPlan(root),
+
+    /**
+     * "Resolver todos com IA": um pedido por arquivo, até `CONFLICT_BATCH_CONCURRENCY` ao mesmo tempo. A falha de um
+     * arquivo não para os outros; cancelar (`cancel(batchId)`) deixa os restantes como não processados.
+     */
+    async conflictBatch(
+      root: string,
+      paths: readonly string[],
+      batchId: string,
+      onProgress: (progress: AiConflictBatchProgress) => void = () => {},
+    ): Promise<AiConflictBatchResult> {
+      const p = await prepare("conflict");
+      const threshold = (await settings()).conflictAutoApplyThreshold;
+      const controller = new AbortController();
+      requests.get(batchId)?.abort();
+      requests.set(batchId, controller);
+      const { signal } = controller;
+      const items: (AiConflictBatchItem | undefined)[] = new Array(paths.length);
+      let next = 0;
+      let done = 0;
+      const worker = async () => {
+        while (!signal.aborted && next < paths.length) {
+          const i = next++;
+          const path = paths[i]!;
+          onProgress({ batchId, done, total: paths.length, current: path, item: null });
+          const item = await batchItem(root, path, p, threshold, signal);
+          items[i] = item;
+          done++;
+          onProgress({ batchId, done, total: paths.length, current: path, item });
         }
-        const resolutions = parseConflictResolutions(await run("conflict", p, build(used), signal), used.length);
-        return { resolutions, truncated };
-      });
+      };
+      try {
+        await Promise.all(Array.from({ length: Math.min(CONFLICT_BATCH_CONCURRENCY, paths.length) }, worker));
+      } finally {
+        if (requests.get(batchId) === controller) requests.delete(batchId);
+      }
+      return { items: paths.map((path, i): AiConflictBatchItem => items[i] ?? { path, status: "notProcessed" }), cancelled: signal.aborted };
+    },
+
+    /** Devolve ao conflito os arquivos que o lote aplicou (só os que não mudaram desde então). */
+    async reopenConflicts(root: string, paths: readonly string[]): Promise<AiReopenResult> {
+      const byPath = appliedByRoot.get(root) ?? new Map<string, ReopenItem>();
+      const items: ReopenItem[] = [];
+      const notAi: { path: string; reason: string }[] = [];
+      for (const path of paths) {
+        const item = byPath.get(path);
+        if (item) items.push(item);
+        else notAi.push({ path, reason: `${path} não foi resolvido pela IA.` });
+      }
+      const result = await serialized(() => reopenConflicts(root, items));
+      // Revertido ou mexido depois: em ambos os casos não sobra o que desfazer nesse arquivo.
+      for (const item of items) byPath.delete(item.snapshot.path);
+      return { reopened: result.reopened, skipped: [...result.skipped, ...notAi] };
     },
 
     cancel(requestId: string): void {

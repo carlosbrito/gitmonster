@@ -6,6 +6,9 @@ export const MAX_INSTRUCTIONS = 4000;
 
 const mapOf = <T>(keys: readonly string[], make: (key: string) => T) => Object.fromEntries(keys.map((k) => [k, make(k)]));
 
+export const DEFAULT_CONFLICT_THRESHOLD = 0.7;
+export const MIN_CONFLICT_THRESHOLD = 0.5;
+
 export const defaultFeature = (): AiFeatureSettings => ({ model: "", instructions: "" });
 
 export const defaultAiSettings = (): AiSettings => ({
@@ -16,6 +19,7 @@ export const defaultAiSettings = (): AiSettings => ({
   sendCodeApproved: mapOf(AI_PROVIDERS, () => false) as Record<AiProvider, boolean>,
   globalInstructions: "",
   features: mapOf(AI_FEATURES, defaultFeature) as Record<AiFeature, AiFeatureSettings>,
+  conflictAutoApplyThreshold: DEFAULT_CONFLICT_THRESHOLD,
 });
 
 /** Localhost vale para modelos locais (Ollama, LM Studio), onde https não é comum. */
@@ -45,6 +49,8 @@ const providerSchema = z.enum(AI_PROVIDERS as [AiProvider, ...AiProvider[]]);
 const instructions = z.string().max(MAX_INSTRUCTIONS);
 const modelId = z.string().max(200).refine((v) => !/[\0\r\n]/.test(v), "Modelo inválido.");
 
+const threshold = z.number().min(MIN_CONFLICT_THRESHOLD).max(1);
+
 const featureStrict = z.object({ model: modelId, instructions });
 const featureLenient = z.object({ model: modelId.catch(""), instructions: instructions.catch("") });
 
@@ -59,6 +65,8 @@ const strictSchema = z.object({
   sendCodeApproved: record(AI_PROVIDERS, z.boolean()),
   globalInstructions: instructions,
   features: record(AI_FEATURES, featureStrict),
+  // Opcional: preferências gravadas antes do limiar existir continuam válidas.
+  conflictAutoApplyThreshold: threshold.optional(),
 });
 
 /** Na leitura, um campo estragado volta ao padrão sem derrubar os outros. */
@@ -69,6 +77,7 @@ const lenientSchema = z.object({
   sendCodeApproved: z.record(z.string(), z.unknown()).catch({}),
   globalInstructions: instructions.catch(""),
   features: z.record(z.string(), z.unknown()).catch({}),
+  conflictAutoApplyThreshold: threshold.catch(DEFAULT_CONFLICT_THRESHOLD),
 });
 
 function normalize(parsed: z.infer<typeof strictSchema>): AiSettings {
@@ -76,6 +85,7 @@ function normalize(parsed: z.infer<typeof strictSchema>): AiSettings {
   settings.enabled = parsed.enabled;
   settings.provider = parsed.provider;
   settings.globalInstructions = parsed.globalInstructions;
+  settings.conflictAutoApplyThreshold = parsed.conflictAutoApplyThreshold ?? DEFAULT_CONFLICT_THRESHOLD;
   for (const p of AI_PROVIDERS) {
     settings.baseUrls[p] = validateBaseUrl((parsed.baseUrls as Record<string, string>)[p] ?? "");
     settings.sendCodeApproved[p] = (parsed.sendCodeApproved as Record<string, boolean>)[p] === true;
@@ -96,6 +106,7 @@ export async function loadAiSettings(file: string, io: SettingsIo): Promise<AiSe
     settings.enabled = parsed.enabled;
     settings.provider = parsed.provider;
     settings.globalInstructions = parsed.globalInstructions;
+    settings.conflictAutoApplyThreshold = parsed.conflictAutoApplyThreshold;
     for (const p of AI_PROVIDERS) {
       try {
         const url = parsed.baseUrls[p];

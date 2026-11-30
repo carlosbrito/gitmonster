@@ -10,10 +10,12 @@ export interface ConflictRowProps {
   onOpen(): void;
   onMarkResolved(): void;
   onMenu(point: { x: number; y: number }): void;
+  /** A IA deixou uma proposta para este arquivo que ainda precisa de revisão. */
+  aiReview?: boolean;
 }
 
 /** Linha da seção "Conflitos": caminho, tipo do conflito por extenso e as ações sempre visíveis. */
-export function ConflictRow({ file, active, busy, onOpen, onMarkResolved, onMenu }: ConflictRowProps) {
+export function ConflictRow({ file, active, busy, onOpen, onMarkResolved, onMenu, aiReview = false }: ConflictRowProps) {
   const { dir, name } = splitPath(file.path);
   const kind = CONFLICT_KIND_LABEL[conflictKindOf(file)];
   return (
@@ -33,7 +35,14 @@ export function ConflictRow({ file, active, busy, onOpen, onMarkResolved, onMenu
             <span className="file-dir">{dir}</span>
             {name}
           </span>
-          <span className="conflict-row-kind">{kind}</span>
+          <span className="conflict-row-kind">
+            {kind}
+            {aiReview && (
+              <span className="ai-badge review" title="A IA preparou uma proposta com confiança baixa: abra para revisar antes de salvar">
+                IA: revisar
+              </span>
+            )}
+          </span>
         </span>
       </button>
       <button className="conflict-row-btn primary" disabled={busy} onClick={onOpen} aria-label={`Resolver ${file.path}`}>

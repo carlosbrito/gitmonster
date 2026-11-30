@@ -76,6 +76,28 @@ describe("preferências de IA", () => {
     expect(s.features.explain).toEqual({ model: "m", instructions: "i" });
   });
 
+  it("limiar de conflitos: preferências antigas assumem 70%, valor salvo é mantido e fora da faixa é recusado", async () => {
+    const old = memoryIo(JSON.stringify({ enabled: true, provider: "anthropic", globalInstructions: "ok" }));
+    const s = await loadAiSettings("x", old.io);
+    expect(s.conflictAutoApplyThreshold).toBe(0.7);
+    expect(s.globalInstructions).toBe("ok");
+
+    const legacy: Record<string, unknown> = { ...defaultAiSettings() };
+    delete legacy.conflictAutoApplyThreshold;
+    expect((await saveAiSettings("x", legacy, memoryIo().io)).conflictAutoApplyThreshold).toBe(0.7);
+
+    const mem = memoryIo();
+    const input = defaultAiSettings();
+    input.conflictAutoApplyThreshold = 0.9;
+    await saveAiSettings("x", input, mem.io);
+    expect((await loadAiSettings("x", mem.io)).conflictAutoApplyThreshold).toBe(0.9);
+
+    input.conflictAutoApplyThreshold = 0.3;
+    await expect(saveAiSettings("x", input, memoryIo().io)).rejects.toThrow();
+    const broken = memoryIo(JSON.stringify({ ...defaultAiSettings(), conflictAutoApplyThreshold: 7 }));
+    expect((await loadAiSettings("x", broken.io)).conflictAutoApplyThreshold).toBe(0.7);
+  });
+
   it("arquivo ilegível volta ao padrão", async () => {
     expect(await loadAiSettings("x", memoryIo("{{{").io)).toEqual(defaultAiSettings());
   });

@@ -11,6 +11,15 @@ export interface OperationBannerProps {
   onContinue(): void;
   onSkip(): void;
   onAbort(): void;
+  /** "Resolver todos com IA" e o desfazer do que a IA aplicou. */
+  aiBatch?: {
+    /** Por que a IA não pode ser usada agora, ou null. */
+    reason: string | null;
+    onResolveAll(): void;
+    /** Arquivos que a IA resolveu sozinha e ainda podem voltar ao conflito. */
+    undoable: number;
+    onUndo(): void;
+  };
 }
 
 /** Quantos nomes de arquivo a faixa mostra antes do "+N". */
@@ -22,7 +31,7 @@ const plural = (n: number) => (n === 1 ? "1 arquivo em conflito" : `${n} arquivo
  * Faixa de uma operação parada (merge, rebase, cherry-pick, revert). Com conflitos, diz quantos são e leva até
  * eles; sem conflitos, diz que só falta Continuar.
  */
-export function OperationBanner({ operation, conflicts, busy, onOpen, onContinue, onSkip, onAbort }: OperationBannerProps) {
+export function OperationBanner({ operation, conflicts, busy, onOpen, onContinue, onSkip, onAbort, aiBatch }: OperationBannerProps) {
   const label = OPERATION_LABEL[operation];
   const n = conflicts.length;
   const continueBlocked = n > 0 ? `Resolva ${n === 1 ? "o conflito" : `os ${n} conflitos`} antes de continuar` : null;
@@ -52,6 +61,18 @@ export function OperationBanner({ operation, conflicts, busy, onOpen, onContinue
         {n > 0 && (
           <button className="op-btn primary" disabled={busy} onClick={() => onOpen(conflicts[0]!)}>
             Resolver conflitos
+          </button>
+        )}
+        {n > 0 && aiBatch && (
+          <span title={aiBatch.reason ?? "Pede à IA a resolução de todos os arquivos em conflito de uma vez"}>
+            <button className="op-btn" disabled={busy || aiBatch.reason !== null} onClick={aiBatch.onResolveAll}>
+              ✨ Resolver todos com IA
+            </button>
+          </span>
+        )}
+        {aiBatch && aiBatch.undoable > 0 && (
+          <button className="op-btn" disabled={busy} title="Devolve ao estado de conflito os arquivos que a IA resolveu sozinha" onClick={aiBatch.onUndo}>
+            Desfazer resoluções da IA
           </button>
         )}
         {/* O span recebe o tooltip: botão desabilitado não dispara hover em todos os navegadores. */}

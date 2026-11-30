@@ -23,7 +23,10 @@ import { createTokenStore } from "./GitHubAuth";
 import { fsSessionIo, loadSession, saveSession, type SessionDeps } from "./Session";
 import { loadSettings, saveSettings, validateUpdateUrl } from "./Settings";
 import type {
+  AiConflictBatchPlan,
+  AiConflictBatchResult,
   AiConflictResult,
+  AiReopenResult,
   AiModelList,
   AiSettingsView,
   AiTextResult,
@@ -77,6 +80,9 @@ import {
   menuIdSchema,
   aiCommitMessageArgsSchema,
   aiConflictArgsSchema,
+  aiConflictBatchArgsSchema,
+  aiConflictBatchPlanArgsSchema,
+  aiReopenConflictsArgsSchema,
   aiExplainArgsSchema,
   aiKeyClearArgsSchema,
   aiKeySetArgsSchema,
@@ -409,6 +415,23 @@ function registerIpc(): void {
   ipcMain.handle(Channels.aiConflict, (_e, args: unknown): Promise<AiConflictResult> => {
     const { root, path, requestId } = aiConflictArgsSchema.parse(args);
     return aiService().conflict(assertOpened(root), path, requestId);
+  });
+
+  ipcMain.handle(Channels.aiConflictBatchPlan, (_e, args: unknown): Promise<AiConflictBatchPlan> => {
+    const { root } = aiConflictBatchPlanArgsSchema.parse(args);
+    return aiService().conflictBatchPlan(assertOpened(root));
+  });
+
+  ipcMain.handle(Channels.aiConflictBatch, (e, args: unknown): Promise<AiConflictBatchResult> => {
+    const { root, paths, batchId } = aiConflictBatchArgsSchema.parse(args);
+    return aiService().conflictBatch(assertOpened(root), paths, batchId, (progress) => {
+      if (!e.sender.isDestroyed()) e.sender.send(Channels.aiConflictBatchProgress, progress);
+    });
+  });
+
+  ipcMain.handle(Channels.aiReopenConflicts, (_e, args: unknown): Promise<AiReopenResult> => {
+    const { root, paths } = aiReopenConflictsArgsSchema.parse(args);
+    return aiService().reopenConflicts(assertOpened(root), paths);
   });
 
   ipcMain.handle(Channels.aiPullRequest, (_e, args: unknown): Promise<AiTextResult> => {

@@ -285,6 +285,29 @@ export function AiSettingsSection() {
                   disabled={off}
                   onChange={(v) => patchFeature(feature, { instructions: v })}
                 />
+                {feature === "conflict" && (
+                  <>
+                    <label className="field">
+                      <span>
+                        &quot;Resolver todos com IA&quot;: aplicar sozinho com confiança a partir de{" "}
+                        <strong>{Math.round(draft.conflictAutoApplyThreshold * 100)}%</strong>
+                      </span>
+                      <input
+                        type="range"
+                        min={50}
+                        max={100}
+                        step={5}
+                        disabled={off}
+                        value={Math.round(draft.conflictAutoApplyThreshold * 100)}
+                        onChange={(e) => patch({ conflictAutoApplyThreshold: Number(e.target.value) / 100 })}
+                      />
+                    </label>
+                    <p className="dim">
+                      Arquivos com todos os blocos nessa confiança ou acima são gravados e marcados como resolvidos; os outros ficam com a proposta para você
+                      revisar. Em 100%, a IA nunca grava sozinha.
+                    </p>
+                  </>
+                )}
               </details>
             );
           })}

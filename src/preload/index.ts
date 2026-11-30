@@ -1,7 +1,7 @@
 import { contextBridge, ipcRenderer, type IpcRendererEvent } from "electron";
 import { Channels } from "../shared/channels";
 import type { MenuRendererCommand } from "../shared/appMenu";
-import type { GitLogEntry, GitMonsterApi, UpdaterState } from "../shared/types";
+import type { AiConflictBatchProgress, GitLogEntry, GitMonsterApi, UpdaterState } from "../shared/types";
 
 /** Superfície mínima e tipada exposta ao renderer. Nada de ipcRenderer cru. */
 const api: GitMonsterApi = {
@@ -91,6 +91,14 @@ const api: GitMonsterApi = {
   aiExplain: (root, target, requestId) => ipcRenderer.invoke(Channels.aiExplain, { root, target, requestId }),
   aiStashMessage: (root, includeUntracked, requestId) => ipcRenderer.invoke(Channels.aiStashMessage, { root, includeUntracked, requestId }),
   aiConflict: (root, path, requestId) => ipcRenderer.invoke(Channels.aiConflict, { root, path, requestId }),
+  aiConflictBatchPlan: (root) => ipcRenderer.invoke(Channels.aiConflictBatchPlan, { root }),
+  aiConflictBatch: (root, paths, batchId) => ipcRenderer.invoke(Channels.aiConflictBatch, { root, paths, batchId }),
+  onAiConflictBatchProgress: (listener) => {
+    const handler = (_e: IpcRendererEvent, progress: AiConflictBatchProgress) => listener(progress);
+    ipcRenderer.on(Channels.aiConflictBatchProgress, handler);
+    return () => ipcRenderer.removeListener(Channels.aiConflictBatchProgress, handler);
+  },
+  aiReopenConflicts: (root, paths) => ipcRenderer.invoke(Channels.aiReopenConflicts, { root, paths }),
   aiPullRequest: (root, base, requestId) => ipcRenderer.invoke(Channels.aiPullRequest, { root, base, requestId }),
   aiCancel: (requestId) => ipcRenderer.invoke(Channels.aiCancel, { requestId }),
   updaterState: () => ipcRenderer.invoke(Channels.updaterState),

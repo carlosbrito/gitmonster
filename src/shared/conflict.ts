@@ -165,6 +165,18 @@ export function matchLineEndings(text: string, sample: string): string {
   return sample.endsWith("\n") && !body.endsWith("\n") ? body + (crlf ? "\r\n" : "\n") : body;
 }
 
+/**
+ * Monta o arquivo com o texto da IA em cada bloco, na ordem, ajustando as quebras de linha como o editor faz.
+ * A quantidade precisa bater com os blocos do arquivo; senão, nada é montado.
+ */
+export function applyResolutions(text: string, resolved: readonly string[]): string {
+  const segments = parseConflicts(text);
+  const blocks = segments.filter((s): s is ConflictBlock => s.kind === "conflict");
+  if (blocks.length === 0 || blocks.length !== resolved.length) throw new Error("O arquivo mudou: a quantidade de blocos não bate com a resolução da IA.");
+  const choices = Object.fromEntries(blocks.map((b, n) => [b.id, { custom: matchLineEndings(resolved[n]!, b.ours + b.theirs) }]));
+  return buildResult(segments, choices).text;
+}
+
 const KIND_BY_XY: Record<string, ConflictKind> = {
   UU: "both-modified",
   AA: "added-by-both",

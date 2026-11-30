@@ -162,6 +162,8 @@ async function baseTexts(root: string, path: string, expectedBlocks: number): Pr
 
 export interface ConflictContent {
   blocks: ConflictBlockInput[];
+  /** O arquivo como foi lido, com marcadores (para montar o resultado e perceber mudanças no disco). */
+  text: string;
 }
 
 /** Os blocos do arquivo em conflito, na mesma ordem e contagem que o editor de conflitos usa. */
@@ -189,5 +191,23 @@ export async function conflictContent(root: string, path: string): Promise<Confl
       after: next?.kind === "text" ? firstLines(next.text, CONTEXT_LINES) : "",
     });
   });
-  return { blocks };
+  return { blocks, text: file.content };
+}
+
+/** Separa os arquivos em conflito entre os que a IA pode resolver e os que ficam para resolução manual (com o motivo). */
+export async function conflictBatchPlan(root: string): Promise<{ eligible: string[]; skipped: { path: string; reason: string }[] }> {
+  const { files } = await getStatus(root);
+  const eligible: string[] = [];
+  const skipped: { path: string; reason: string }[] = [];
+  for (const f of files) {
+    if (!f.conflicted) continue;
+    try {
+      const c = await getConflict(root, f.path);
+      if (c.editable) eligible.push(c.path);
+      else skipped.push({ path: c.path, reason: c.reason ?? "Este arquivo não pode ser resolvido com IA." });
+    } catch (e) {
+      skipped.push({ path: f.path, reason: e instanceof Error ? e.message : String(e) });
+    }
+  }
+  return { eligible, skipped };
 }

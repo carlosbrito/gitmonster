@@ -7,7 +7,7 @@ export interface FileSectionProps {
   collapsed: boolean;
   onToggle(): void;
   /** Botão de ação em lote ao lado do título (aparece quando a seção tem arquivos). */
-  bulk?: { label: string; variant: "stage" | "unstage"; disabled: boolean; onClick(): void };
+  bulk?: { label: string; variant: "stage" | "unstage" | "ai"; disabled: boolean; title?: string; onClick(): void };
   /** "alert" destaca a seção (conflitos). */
   tone?: "alert";
   children: ReactNode;
@@ -23,9 +23,12 @@ export function FileSection({ title, count, collapsed, onToggle, bulk, tone, chi
           {`${title} (${count})`}
         </button>
         {bulk && count > 0 && (
-          <button className={`fsec-bulk bulk-${bulk.variant}`} disabled={bulk.disabled} onClick={bulk.onClick}>
-            {bulk.label}
-          </button>
+          // O span recebe o tooltip: botão desabilitado não dispara hover em todos os navegadores.
+          <span className="fsec-bulk-wrap" title={bulk.title}>
+            <button className={`fsec-bulk bulk-${bulk.variant}`} disabled={bulk.disabled} onClick={bulk.onClick}>
+              {bulk.label}
+            </button>
+          </span>
         )}
       </div>
       {!collapsed && children}

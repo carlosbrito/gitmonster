@@ -1,12 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { nextConflict, parseConflicts } from "../shared/conflict";
-import type { AiTextResult, Commit, DiffHunk, FileChange, SearchField } from "../shared/types";
+import type { AiConflictBatchItem, AiTextResult, Commit, DiffHunk, FileChange, SearchField } from "../shared/types";
 import { branchActions } from "./actions/branchActions";
 import { commitActions } from "./actions/commitActions";
 import type { ActionCtx } from "./actions/context";
 import { discardActions } from "./actions/discardActions";
 import { remoteActions } from "./actions/remoteActions";
 import { AiStatus } from "./ai/AiStatus";
+import { ConflictBatchDialog } from "./ai/ConflictBatchDialog";
+import { useConflictBatch } from "./ai/useConflictBatch";
 import { ExplainDialog } from "./ai/ExplainDialog";
 import { useAi } from "./ai/useAi";
 import { BlameView } from "./BlameView";
@@ -172,6 +174,26 @@ export function RepoView({ root, active, onOpenSettings, settingsRev, repoChoice
   const conflictPaths = conflicts.map((f) => f.path);
   const openConflict = (file: FileChange) => void s.showDiff({ path: file.path, staged: false, untracked: false }, file);
 
+  // ----- resolver todos com IA -----
+  const batch = useConflictBatch({
+    root,
+    ai,
+    operation: status?.operation ?? null,
+    conflictPaths,
+    run: (op) => s.run(op),
+    setNotice: s.setNotice,
+    setError: s.setError,
+  });
+  const aiReview = useMemo(() => new Set(batch.pending.keys()), [batch.pending]);
+  /** Abre, a partir do resumo, o editor (arquivo ainda em conflito) ou o diff staged (resolvido pela IA). */
+  const openBatchFile = (item: AiConflictBatchItem) => {
+    const file = status?.files.find((f) => f.path === item.path);
+    if (!file) return;
+    batch.close();
+    if (file.conflicted) openConflict(file);
+    else void s.showDiff({ path: file.path, staged: true, untracked: false }, file);
+  };
+
   /**
    * Resolve o conflito aberto e segue para o próximo arquivo ainda em conflito (pelo status recarregado);
    * sem nenhum, fecha o editor e avisa que só falta Continuar.
@@ -275,6 +297,7 @@ export function RepoView({ root, active, onOpenSettings, settingsRev, repoChoice
           onContinue={branches.continueOperation}
           onSkip={branches.skipOperation}
           onAbort={branches.abortOperation}
+          aiBatch={{ reason: ai.disabledReason, onResolveAll: batch.start, undoable: batch.applied.size, onUndo: batch.undo }}
         />
       )}
       <AiStatus ai={ai} />
@@ -398,6 +421,8 @@ export function RepoView({ root, active, onOpenSettings, settingsRev, repoChoice
               onGoto={(n) => conflicts[n] && openConflict(conflicts[n])}
               aiReason={ai.disabledReason}
               onAiResolve={() => ai.run((id) => window.gitmonster.aiConflict(root, openDiff.target.path, id))}
+              pendingAi={batch.pending.get(openDiff.target.path) ?? null}
+              onPendingAiStale={() => batch.discardPending(openDiff.target.path)}
             />
           </div>
         )}
@@ -485,12 +510,29 @@ export function RepoView({ root, active, onOpenSettings, settingsRev, repoChoice
               aiReason={ai.disabledReason}
               onAiCommitMessage={aiCommitMessage}
               onAiExplain={() => void aiExplain({ kind: "worktree" })}
+              aiBatch={status?.operation ? { reason: ai.disabledReason, onResolveAll: batch.start } : null}
+              aiReview={aiReview}
+              aiApplied={batch.applied}
             />
           </div>
         </aside>
       </div>
 
       {monitorOpen && <GitMonitor root={root} onClose={() => setMonitorOpen(false)} />}
+
+      {batch.phase && (
+        <ConflictBatchDialog
+          phase={batch.phase}
+          remainingConflicts={conflicts.length}
+          undoable={batch.applied.size}
+          busy={busy}
+          onConfirm={batch.confirm}
+          onCancel={batch.cancel}
+          onClose={batch.close}
+          onUndo={batch.undo}
+          onOpenFile={openBatchFile}
+        />
+      )}
 
       {explain && <ExplainDialog title={explain.title} result={explain.result} onClose={() => setExplain(null)} />}
 

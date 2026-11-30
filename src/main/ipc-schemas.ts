@@ -181,5 +181,8 @@ export const aiExplainArgsSchema = z.object({
 });
 export const aiStashMessageArgsSchema = z.object({ root: rootSchema, includeUntracked: z.boolean(), requestId: aiRequestId });
 export const aiConflictArgsSchema = z.object({ root: rootSchema, path: pathSchema, requestId: aiRequestId });
+export const aiConflictBatchPlanArgsSchema = z.object({ root: rootSchema });
+export const aiConflictBatchArgsSchema = z.object({ root: rootSchema, paths: z.array(pathSchema).min(1).max(2000), batchId: aiRequestId });
+export const aiReopenConflictsArgsSchema = z.object({ root: rootSchema, paths: z.array(pathSchema).min(1).max(2000) });
 export const aiPullRequestArgsSchema = z.object({ root: rootSchema, base: z.string().max(255), requestId: aiRequestId });
 export const aiCancelArgsSchema = z.object({ requestId: aiRequestId });

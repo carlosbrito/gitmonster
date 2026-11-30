@@ -28,10 +28,12 @@ export interface FileRowProps {
   /** Quando presente, mostra o botão de descartar a alteração do arquivo. */
   onDiscard?(): void;
   onMenu(point: { x: number; y: number }): void;
+  /** Selo ao lado do nome (ex.: "✨ IA" num arquivo que a IA resolveu sozinha). */
+  badge?: { label: string; title: string };
 }
 
 /** Uma linha de arquivo: ícone do tipo de alteração, nome (com a pasta em tom secundário) e ações ao passar o mouse. */
-export function FileRow({ file, letter, active, actionLabel, actionTitle, busy, depth = 0, nameOnly = false, onOpen, onAction, onDiscard, onMenu }: FileRowProps) {
+export function FileRow({ file, letter, active, actionLabel, actionTitle, busy, depth = 0, nameOnly = false, onOpen, onAction, onDiscard, onMenu, badge }: FileRowProps) {
   const kind = changeKind(letter);
   const title = KIND_TITLE[letter] ?? letter;
   const { dir, name } = splitPath(file.path);
@@ -60,6 +62,11 @@ export function FileRow({ file, letter, active, actionLabel, actionTitle, busy, 
             </>
           )}
         </span>
+        {badge && (
+          <span className="ai-badge" title={badge.title}>
+            {badge.label}
+          </span>
+        )}
       </button>
       {onDiscard && (
         <button className="file-action file-discard" title="Descartar alterações" disabled={busy} onClick={onDiscard} aria-label={`Descartar alterações de ${file.path}`}>

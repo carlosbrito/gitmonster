@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildResult, CONFLICT_KIND_LABEL, conflictKindOf, hasConflictMarkers, matchLineEndings, nextConflict, nextPendingBlock, parseConflicts, resolveBlock, type ConflictBlock } from "../src/shared/conflict";
+import { applyResolutions, buildResult, CONFLICT_KIND_LABEL, conflictKindOf, hasConflictMarkers, matchLineEndings, nextConflict, nextPendingBlock, parseConflicts, resolveBlock, type ConflictBlock } from "../src/shared/conflict";
 
 const FILE = [
   "inicio",
@@ -184,5 +184,18 @@ describe("nextPendingBlock", () => {
   });
   it("todos resolvidos → null", () => {
     expect(nextPendingBlock([0, 1], done([0, 1]), 0)).toBeNull();
+  });
+});
+
+describe("applyResolutions", () => {
+  const file = "a\r\n<<<<<<< HEAD\r\nnosso\r\n=======\r\ndeles\r\n>>>>>>> feature\r\nb\r\n";
+
+  it("troca cada bloco pelo texto da IA, com as quebras de linha do arquivo", () => {
+    expect(applyResolutions(file, ["os dois\nlinhas"])).toBe("a\r\nos dois\r\nlinhas\r\nb\r\n");
+  });
+
+  it("quantidade de blocos diferente: recusa", () => {
+    expect(() => applyResolutions(file, ["um", "dois"])).toThrow(/quantidade de blocos/);
+    expect(() => applyResolutions("sem conflito\n", [])).toThrow();
   });
 });

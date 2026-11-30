@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -39,7 +39,11 @@ describe("AiService com git real e provedor falso", () => {
   const fetchImpl = (async (url: string, init: RequestInit) => {
     const call: Call = { url, body: init.body ? JSON.parse(String(init.body)) : {}, headers: init.headers as Record<string, string> };
     calls.push(call);
-    const out = await reply(call);
+    // Como o fetch de verdade: cancelar o pedido rejeita mesmo se o servidor ainda não respondeu.
+    const aborted = new Promise<never>((_res, rej) =>
+      init.signal?.addEventListener("abort", () => rej(Object.assign(new Error("abort"), { name: "AbortError" })), { once: true }),
+    );
+    const out = await Promise.race([reply(call), aborted]);
     return { ok: true, status: 200, text: async () => JSON.stringify(out), headers: new Headers() } as Response;
   }) as unknown as typeof fetch;
 
@@ -400,6 +404,139 @@ describe("AiService com git real e provedor falso", () => {
       const before = execFileSync("git", ["status", "--porcelain"], { cwd: dir, encoding: "utf8" });
       await (await setup()).conflict(dir, "a.txt", "r1");
       expect(execFileSync("git", ["status", "--porcelain"], { cwd: dir, encoding: "utf8" })).toBe(before);
+    });
+  });
+
+  describe("resolver todos com IA", () => {
+    const group = (code: string, conf: string) => `<resolved>${code}</resolved><explanation>porque sim</explanation><confidence>${conf}</confidence>`;
+    const read = (name: string) => readFileSync(join(dir, name), "utf8");
+    const unmerged = () => git("diff", "--name-only", "--diff-filter=U").split("\n").filter(Boolean);
+    /** Qual arquivo o prompt pede para resolver. */
+    const fileOf = (call: Call) => /The file "([^"]+)"/.exec(call.body.messages[0]!.content)?.[1] ?? "";
+
+    /** Cada arquivo de `names` em conflito na linha 2 (nosso x deles). */
+    function conflicts(...names: string[]) {
+      for (const n of names) write(n, "linha 1\nlinha 2\nlinha 3\n");
+      commitAll("base");
+      git("switch", "-c", "feature");
+      for (const n of names) write(n, "linha 1\ndeles\nlinha 3\n");
+      commitAll("feature");
+      git("switch", "main");
+      for (const n of names) write(n, "linha 1\nnosso\nlinha 3\n");
+      commitAll("main");
+      tryGit("merge", "feature");
+    }
+
+    it("plano separa arquivos editáveis dos binários", async () => {
+      write("bin.dat", "base\0");
+      conflicts("a.txt");
+      // `conflicts` já fez o merge; refaz com um binário em conflito também.
+      git("merge", "--abort");
+      git("switch", "feature");
+      write("bin.dat", "deles\0");
+      commitAll("bin feature");
+      git("switch", "main");
+      write("bin.dat", "nosso\0");
+      commitAll("bin main");
+      tryGit("merge", "feature");
+
+      const plan = await (await setup()).conflictBatchPlan(dir);
+
+      expect(plan.eligible).toEqual(["a.txt"]);
+      expect(plan.skipped).toEqual([{ path: "bin.dat", reason: expect.stringMatching(/binário/) }]);
+      expect(calls).toHaveLength(0);
+    });
+
+    it("aplica e coloca no stage só o que atinge o limiar; o resto volta como proposta sem tocar no disco", async () => {
+      conflicts("a.txt", "b.txt");
+      const before = read("b.txt");
+      reply = (call) => anthropicText(fileOf(call) === "a.txt" ? group("resolvido a", "0.9") : group("resolvido b", "0.5"));
+      const progress: string[] = [];
+
+      const r = await (await setup()).conflictBatch(dir, ["a.txt", "b.txt"], "lote", (p) => p.item && progress.push(`${p.done}/${p.total}`));
+
+      expect(r.cancelled).toBe(false);
+      expect(r.items[0]).toEqual({ path: "a.txt", status: "applied", minConfidence: 0.9 });
+      expect(r.items[1]).toMatchObject({ path: "b.txt", status: "review", reason: null, result: { resolutions: [{ resolved: "resolvido b", confidence: 0.5 }] } });
+      expect(read("a.txt")).toBe("linha 1\nresolvido a\nlinha 3\n");
+      expect(read("b.txt")).toBe(before);
+      expect(unmerged()).toEqual(["b.txt"]);
+      expect(progress.sort()).toEqual(["1/2", "2/2"]);
+    });
+
+    it("limiar 100%: nenhum arquivo é aplicado", async () => {
+      conflicts("a.txt");
+      reply = () => anthropicText(group("x", "0.99"));
+      const r = await (await setup((s) => (s.conflictAutoApplyThreshold = 1))).conflictBatch(dir, ["a.txt"], "lote");
+      expect(r.items[0]!.status).toBe("review");
+      expect(unmerged()).toEqual(["a.txt"]);
+    });
+
+    it("falha em um arquivo não impede os outros", async () => {
+      conflicts("a.txt", "b.txt");
+      reply = (call) => anthropicText(fileOf(call) === "b.txt" ? "sem formato" : group("ok", "0.9"));
+      const r = await (await setup()).conflictBatch(dir, ["a.txt", "b.txt"], "lote");
+      expect(r.items[0]!.status).toBe("applied");
+      expect(r.items[1]).toEqual({ path: "b.txt", status: "failed", reason: "A IA não devolveu uma resolução para cada conflito. Tente de novo." });
+      expect(unmerged()).toEqual(["b.txt"]);
+    });
+
+    it("arquivo alterado no disco durante o pedido vira proposta para revisar", async () => {
+      conflicts("a.txt");
+      reply = () => {
+        write("a.txt", read("a.txt") + "editado por fora\n");
+        return anthropicText(group("x", "0.95"));
+      };
+      const r = await (await setup()).conflictBatch(dir, ["a.txt"], "lote");
+      expect(r.items[0]).toMatchObject({ status: "review", reason: expect.stringMatching(/mudou/) });
+      expect(read("a.txt")).toContain("editado por fora");
+    });
+
+    it("no máximo 3 pedidos ao mesmo tempo; cancelar deixa os restantes como não processados", async () => {
+      const names = ["a.txt", "b.txt", "c.txt", "d.txt", "e.txt"];
+      conflicts(...names);
+      let active = 0;
+      let peak = 0;
+      let release: () => void = () => {};
+      const third = new Promise<void>((r) => (release = r));
+      reply = (call) =>
+        new Promise((resolve) => {
+          active++;
+          peak = Math.max(peak, active);
+          if (active === 3) release();
+          // a.txt responde na hora; os outros ficam esperando até o cancelamento.
+          if (fileOf(call) === "a.txt") {
+            active--;
+            resolve(anthropicText(group("ok", "0.9")));
+          }
+        });
+      const service = await setup();
+      const pending = service.conflictBatch(dir, names, "lote");
+      await third;
+      service.cancel("lote");
+      const r = await pending;
+
+      expect(peak).toBe(3);
+      expect(r.cancelled).toBe(true);
+      expect(r.items.find((i) => i.path === "a.txt")!.status).toBe("applied");
+      expect(r.items.filter((i) => i.status === "notProcessed").map((i) => i.path)).toEqual(["b.txt", "c.txt", "d.txt", "e.txt"]);
+      expect(unmerged()).toEqual(["b.txt", "c.txt", "d.txt", "e.txt"]);
+    });
+
+    it("desfazer devolve ao conflito o que a IA aplicou", async () => {
+      conflicts("a.txt");
+      const before = read("a.txt");
+      reply = () => anthropicText(group("x", "0.9"));
+      const service = await setup();
+      await service.conflictBatch(dir, ["a.txt"], "lote");
+      expect(unmerged()).toEqual([]);
+
+      const r = await service.reopenConflicts(dir, ["a.txt", "outro.txt"]);
+
+      expect(r.reopened).toEqual(["a.txt"]);
+      expect(r.skipped).toEqual([{ path: "outro.txt", reason: "outro.txt não foi resolvido pela IA." }]);
+      expect(read("a.txt")).toBe(before);
+      expect(unmerged()).toEqual(["a.txt"]);
     });
   });
 
