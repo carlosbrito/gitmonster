@@ -1,0 +1,484 @@
+<!doctype html>
+<!-- Versão baseada na skill: landing-page-design (https://skillselion.com/skills/elayadesign/ai-design-skills/landing-page-design) — regras aplicadas: uma oferta (GitMonster grátis), um público (devs no Windows), uma ação (baixar); ordem headline > subhead > CTA > um sinal de prova > visual; problema/solução, 4 benefícios, 3 passos, tagline reveal no meio, prova, FAQ com 8 itens, reversão de risco, CTA final idêntico ao do topo; copy "{resultado} sem {dor}", sentence case, sem hífens/travessões na copy; Geist + Geist Mono (só código), sem itálico, sem peso 900, text-wrap: balance; espaçamento só na escala 0/2/4/8/12/16/24/32/40/48/64/80/96; botão 8px 12px; raio aninhado = externo − gap; sem borda de um lado só; gradiente só no texto dos títulos (#FFFFFF→#9B9B9B); paleta escura #000/#181818/#1F1F1F/#272727/#313131; ícones Phosphor via CDN com versão exata; motion cubic-bezier(0.32,0.72,0,1) 700ms e reveal translateY(64px)+blur(12px) em 800ms via IntersectionObserver; hover/active/focus em tudo, skip link, OG, favicon, alt. -->
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GitMonster · seu histórico Git claro sem decorar comandos</title>
+<meta name="description" content="Cliente Git desktop gratuito para Windows com grafo de commits, editor de conflitos e desfazer pelo reflog.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="GitMonster · seu histórico Git claro sem decorar comandos">
+<meta property="og:description" content="Cliente Git desktop gratuito para Windows com grafo de commits, editor de conflitos e desfazer pelo reflog.">
+<meta property="og:image" content="assets/logo.png">
+<meta property="og:locale" content="pt_BR">
+<meta name="theme-color" content="#000000">
+<link rel="icon" type="image/png" href="assets/logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/@phosphor-icons/web@2.1.1"></script>
+<style>
+  :root{
+    --c0:#000000; --c1:#181818; --c2:#1F1F1F; --c3:#272727; --c4:#313131;
+    --fg:#F2F2F2; --muted:#9B9B9B; --dim:#6E6E6E;
+    --accent:#B9F27C;
+    --l0:#7DD3FC; --l1:#C4B5FD; --l2:#F9A8D4;
+    --ease:cubic-bezier(0.32,0.72,0,1);
+    --dur:700ms;
+    --font:"Geist","Manrope",ui-sans-serif,system-ui,sans-serif;
+    --mono:"Geist Mono",ui-monospace,"Cascadia Mono",Consolas,monospace;
+  }
+  *,*::before,*::after{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--c0);color:var(--fg);font-family:var(--font);font-size:17px;line-height:1.6;font-style:normal;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+  em,i,cite{font-style:normal}
+  img{max-width:100%;display:block}
+  h1,h2,h3{font-weight:600;line-height:1.1;letter-spacing:-0.02em;margin:0;text-wrap:balance}
+  p{margin:0}
+  code,kbd{font-family:var(--mono);font-size:0.88em}
+  a{color:inherit}
+  .grad{background:linear-gradient(180deg,#FFFFFF 0%,#9B9B9B 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+
+  .skip{position:absolute;left:16px;top:-64px;background:var(--fg);color:var(--c0);padding:8px 12px;border-radius:8px;z-index:10;transition:top var(--dur) var(--ease)}
+  .skip:focus{top:16px}
+
+  :focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:8px}
+
+  .wrap{width:100%;max-width:1120px;margin:0 auto;padding:0 24px}
+  section{padding:96px 0}
+  @media (max-width:640px){section{padding:64px 0}.wrap{padding:0 16px}}
+
+  /* header */
+  header{position:sticky;top:0;z-index:5;background:rgba(0,0,0,.8);backdrop-filter:saturate(1.4) blur(12px);-webkit-backdrop-filter:saturate(1.4) blur(12px)}
+  .bar{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-top:12px;padding-bottom:12px}
+  .brand{display:flex;align-items:center;gap:8px;text-decoration:none;font-weight:600;border-radius:8px;transition:opacity var(--dur) var(--ease)}
+  .brand:hover{opacity:.8}
+  .brand img{width:32px;height:32px;border-radius:8px}
+
+  /* buttons */
+  .btn{display:inline-flex;align-items:center;gap:8px;padding:8px 12px;border-radius:8px;font:500 15px/1.4 var(--font);text-decoration:none;cursor:pointer;border:1px solid transparent;transition:transform var(--dur) var(--ease),background-color var(--dur) var(--ease),color var(--dur) var(--ease),border-color var(--dur) var(--ease)}
+  .btn:active{transform:scale(.98)}
+  .btn-primary{background:var(--fg);color:var(--c0)}
+  .btn-primary:hover{background:#FFFFFF;border-color:var(--muted)}
+  .btn-ghost{background:var(--c2);color:var(--fg);border-color:var(--c4)}
+  .btn-ghost:hover{background:var(--c3)}
+  .btn .ph{font-size:18px}
+
+  /* hero */
+  .hero{padding:80px 0 96px;text-align:center}
+  .hero h1{font-size:clamp(40px,6.4vw,72px);max-width:680px;margin:0 auto}
+  .hero .sub{max-width:680px;margin:24px auto 0;color:var(--muted);font-size:19px;text-wrap:balance}
+  .hero .cta{margin-top:32px;display:flex;flex-direction:column;align-items:center;gap:12px}
+  .hero .meta{font-size:14px;color:var(--dim)}
+  .proof-chip{margin-top:24px;display:inline-flex;align-items:center;gap:8px;padding:4px 12px;border-radius:999px;background:var(--c1);border:1px solid var(--c3);font-size:14px;color:var(--muted)}
+  .proof-chip .ph{color:var(--accent);font-size:16px}
+
+  /* app window */
+  .window{margin:64px auto 0;max-width:960px;background:var(--c1);border:1px solid var(--c3);border-radius:16px;padding:8px;text-align:left}
+  .window-in{background:var(--c0);border:1px solid var(--c3);border-radius:8px;overflow:hidden}
+  .titlebar{display:flex;align-items:center;gap:8px;padding:8px 12px;background:var(--c2);font-size:13px;color:var(--muted)}
+  .titlebar img{width:16px;height:16px;border-radius:4px}
+  .tab{padding:2px 8px;border-radius:4px;background:var(--c3);color:var(--fg)}
+  .titlebar .sp{flex:1}
+  .cols{display:grid;grid-template-columns:168px 96px minmax(0,1fr);font-size:13px}
+  .colhead{padding:8px 12px;font:500 11px/1.4 var(--mono);letter-spacing:.06em;color:var(--dim);background:var(--c1)}
+  .row{height:32px;display:flex;align-items:center;gap:8px;padding:0 12px;white-space:nowrap;overflow:hidden}
+  .row.sel{background:var(--c2)}
+  .labels .row{justify-content:flex-end}
+  .chip{display:inline-flex;align-items:center;gap:4px;padding:0 8px;height:20px;border-radius:4px;font:500 12px/1 var(--mono);background:var(--c3);color:var(--fg);border:1px solid var(--c4)}
+  .chip .ph{font-size:12px}
+  .chip.c0{border-color:var(--l0);color:var(--l0)}
+  .chip.c1{border-color:var(--l1);color:var(--l1)}
+  .chip.tag{border-color:var(--accent);color:var(--accent)}
+  .msg .bar-c{width:4px;height:16px;border-radius:2px;flex:none}
+  .msg .s{overflow:hidden;text-overflow:ellipsis;flex:1;min-width:0}
+  .msg .a{color:var(--dim);font-size:12px}
+  .av{width:20px;height:20px;border-radius:999px;flex:none;display:grid;place-items:center;font:600 10px/1 var(--font);color:var(--c0)}
+  .wip{color:var(--muted);font-family:var(--mono)}
+  @media (max-width:720px){
+    .cols{grid-template-columns:0 96px minmax(0,1fr)}
+    .labels{visibility:hidden;overflow:hidden}
+    .msg .a{display:none}
+  }
+
+  /* sections */
+  .kicker{display:inline-flex;align-items:center;gap:8px;font-size:14px;color:var(--muted);margin-bottom:16px}
+  .kicker .ph{color:var(--accent)}
+  .h2{font-size:clamp(32px,4.4vw,48px);max-width:680px}
+  .lead{color:var(--muted);max-width:680px;margin-top:16px;font-size:18px}
+
+  .split{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:48px}
+  @media (max-width:820px){.split{grid-template-columns:1fr}}
+  .panel{background:var(--c1);border:1px solid var(--c3);border-radius:16px;padding:32px}
+  .panel h3{font-size:22px;margin-bottom:12px}
+  .panel p{color:var(--muted)}
+  .panel .tag-l{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--dim);margin-bottom:16px}
+  .panel ul{margin:16px 0 0;padding:0;list-style:none;display:grid;gap:8px;color:var(--muted)}
+  .panel li{display:flex;gap:8px;align-items:flex-start}
+  .panel li .ph{margin-top:4px;flex:none}
+  .panel.bad li .ph{color:#F87171}
+  .panel.good{background:var(--c2);border-color:var(--c4)}
+  .panel.good li .ph{color:var(--accent)}
+
+  .benefits{display:grid;grid-template-columns:repeat(2,1fr);gap:16px;margin-top:48px}
+  @media (max-width:720px){.benefits{grid-template-columns:1fr}}
+  .card{background:var(--c1);border:1px solid var(--c3);border-radius:16px;padding:8px;transition:border-color var(--dur) var(--ease),background-color var(--dur) var(--ease)}
+  .card:hover{border-color:var(--c4);background:var(--c2)}
+  .card-in{border-radius:8px;padding:24px;height:100%}
+  .icon{width:40px;height:40px;border-radius:8px;background:var(--c3);border:1px solid var(--c4);display:grid;place-items:center;margin-bottom:24px}
+  .icon .ph{font-size:20px;color:var(--fg)}
+  .card h3{font-size:20px;margin-bottom:8px}
+  .card p{color:var(--muted)}
+
+  /* tagline reveal */
+  .tagline{padding:96px 0;background:var(--c1)}
+  .tl{font-size:clamp(36px,6vw,80px);font-weight:600;letter-spacing:-0.03em;line-height:1.08;max-width:960px;text-wrap:balance}
+  .tl .w{display:inline-block;color:var(--c4);transition:color var(--dur) var(--ease),filter var(--dur) var(--ease);filter:blur(4px)}
+  .tl .w.on{color:var(--fg);filter:none}
+  .tl .w.hi.on{color:var(--accent)}
+
+  /* steps */
+  .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:48px;list-style:none;padding:0}
+  @media (max-width:820px){.steps{grid-template-columns:1fr}}
+  .step{background:var(--c1);border:1px solid var(--c3);border-radius:16px;padding:32px}
+  .num{font:500 13px/1 var(--mono);color:var(--dim);display:block;margin-bottom:24px}
+  .step h3{font-size:20px;margin-bottom:8px}
+  .step p{color:var(--muted)}
+
+  /* proof */
+  .facts{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:48px}
+  @media (max-width:960px){.facts{grid-template-columns:repeat(2,1fr)}}
+  @media (max-width:480px){.facts{grid-template-columns:1fr}}
+  .fact{background:var(--c1);border:1px solid var(--c3);border-radius:16px;padding:24px}
+  .fact b{display:block;font-size:28px;font-weight:600;letter-spacing:-0.02em;margin-bottom:8px}
+  .fact span{color:var(--muted);font-size:15px}
+  .quote{margin-top:24px;background:var(--c0);border:1px dashed var(--c4);border-radius:16px;padding:24px;color:var(--dim)}
+  .quote small{display:inline-block;font:500 12px/1.4 var(--mono);padding:2px 8px;border-radius:4px;background:var(--c2);margin-bottom:12px}
+  .quote p{font-size:17px}
+
+  /* faq */
+  .faq{margin-top:48px;display:grid;gap:8px;max-width:820px}
+  details{background:var(--c1);border:1px solid var(--c3);border-radius:16px;transition:border-color var(--dur) var(--ease),background-color var(--dur) var(--ease)}
+  details:hover{border-color:var(--c4)}
+  details[open]{background:var(--c2)}
+  summary{list-style:none;cursor:pointer;padding:16px 24px;display:flex;justify-content:space-between;align-items:center;gap:16px;font-weight:500;border-radius:16px;transition:transform var(--dur) var(--ease)}
+  summary::-webkit-details-marker{display:none}
+  summary:active{transform:scale(.98)}
+  summary .ph{transition:transform var(--dur) var(--ease);color:var(--muted);flex:none}
+  details[open] summary .ph{transform:rotate(45deg)}
+  details p{padding:0 24px 24px;color:var(--muted)}
+
+  /* risk */
+  .risk{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:48px}
+  @media (max-width:820px){.risk{grid-template-columns:1fr}}
+  .risk div{display:flex;gap:12px;align-items:flex-start;background:var(--c1);border:1px solid var(--c3);border-radius:16px;padding:24px}
+  .risk .ph{font-size:24px;color:var(--accent);flex:none}
+  .risk b{display:block;margin-bottom:4px;font-weight:600}
+  .risk span{color:var(--muted);font-size:15px}
+
+  .final{text-align:center}
+  .final .h2,.final .lead{margin-left:auto;margin-right:auto}
+
+  footer{padding:40px 0;color:var(--dim);font-size:14px}
+  .foot{display:flex;flex-wrap:wrap;justify-content:space-between;gap:16px;align-items:center}
+  footer a{text-decoration:none;border-radius:4px;transition:color var(--dur) var(--ease)}
+  footer a:hover{color:var(--fg)}
+
+  /* reveal */
+  .reveal{opacity:0;transform:translateY(64px);filter:blur(12px);transition:opacity 800ms var(--ease),transform 800ms var(--ease),filter 800ms var(--ease)}
+  .reveal.in{opacity:1;transform:none;filter:none}
+  .no-js .reveal{opacity:1;transform:none;filter:none}
+
+  @media (prefers-reduced-motion:reduce){
+    html{scroll-behavior:auto}
+    *,*::before,*::after{transition-duration:1ms !important;animation:none !important}
+    .reveal{opacity:1;transform:none;filter:none}
+    .tl .w{color:var(--fg);filter:none}
+    .tl .w.hi{color:var(--accent)}
+  }
+</style>
+</head>
+<body class="no-js">
+<a class="skip" href="#main">Pular para o conteúdo</a>
+
+<header>
+  <div class="wrap bar">
+    <a class="brand" href="#topo" aria-label="GitMonster, início">
+      <img src="assets/logo.png" alt="Logo do GitMonster, um monstrinho" width="32" height="32">
+      GitMonster
+    </a>
+    <a class="btn btn-primary" href="https://github.com/carlosbrito/gitmonster-releases/releases/latest">
+      <span class="ph ph-download-simple" aria-hidden="true"></span>Baixar o GitMonster grátis
+    </a>
+  </div>
+</header>
+
+<main id="main">
+  <!-- HERO: headline, subhead, CTA, um sinal de prova, visual -->
+  <section class="hero" id="topo">
+    <div class="wrap">
+      <h1 class="grad reveal">Seu histórico Git claro sem decorar comandos</h1>
+      <p class="sub reveal">O GitMonster desenha o grafo de commits do seu repositório e deixa você fazer merge, rebase e desfazer a última operação com poucos cliques. Cliente Git desktop gratuito para Windows.</p>
+      <div class="cta reveal">
+        <a class="btn btn-primary" href="https://github.com/carlosbrito/gitmonster-releases/releases/latest">
+          <span class="ph ph-download-simple" aria-hidden="true"></span>Baixar o GitMonster grátis
+        </a>
+        <span class="meta">Windows x64 · versão 0.1.6 · usa o Git que já está no seu PATH</span>
+      </div>
+      <p class="proof-chip reveal"><span class="ph ph-lightning" aria-hidden="true"></span>Organiza 50 mil commits em cerca de 40 ms</p>
+
+      <figure class="window reveal" aria-label="Ilustração da tela do GitMonster com o grafo de commits">
+        <div class="window-in">
+          <div class="titlebar" aria-hidden="true">
+            <img src="assets/logo.png" alt="">
+            <span class="tab">gitmonster</span><span>api</span><span class="sp"></span><span>main</span>
+          </div>
+          <div class="cols" role="img" aria-label="Grafo com três colunas: etiquetas de branch e tag, pistas coloridas com merge e anel no HEAD, e mensagens de commit com autor e data">
+            <div class="labels">
+              <div class="colhead">BRANCH/TAG</div>
+              <div class="row"></div>
+              <div class="row sel"><span class="chip c0"><span class="ph ph-desktop"></span>main</span><span class="chip c0"><span class="ph ph-cloud"></span>origin</span></div>
+              <div class="row"><span class="chip c1"><span class="ph ph-desktop"></span>feature/grafo</span></div>
+              <div class="row"></div>
+              <div class="row"></div>
+              <div class="row"></div>
+              <div class="row"><span class="chip tag"><span class="ph ph-tag"></span>v0.1.5</span></div>
+              <div class="row"></div>
+            </div>
+            <div>
+              <div class="colhead">GRAPH</div>
+              <svg width="96" height="256" viewBox="0 0 96 256" aria-hidden="true">
+                <rect x="0" y="32" width="96" height="32" fill="#1F1F1F"/>
+                <line x1="16" y1="16" x2="16" y2="48" stroke="#7DD3FC" stroke-width="2" stroke-dasharray="3 3"/>
+                <line x1="16" y1="48" x2="16" y2="240" stroke="#7DD3FC" stroke-width="2"/>
+                <path d="M16 240 C16 224 40 228 40 212 L40 80" fill="none" stroke="#C4B5FD" stroke-width="2"/>
+                <path d="M16 176 C16 160 64 168 64 152 L64 136 C64 120 16 128 16 112" fill="none" stroke="#F9A8D4" stroke-width="2"/>
+                <circle cx="16" cy="16" r="5" fill="#000" stroke="#7DD3FC" stroke-width="2" stroke-dasharray="2 2"/>
+                <circle cx="16" cy="48" r="10" fill="none" stroke="#7DD3FC" stroke-width="2"/>
+                <circle cx="16" cy="48" r="5" fill="#7DD3FC"/>
+                <circle cx="40" cy="80" r="5" fill="#C4B5FD"/>
+                <circle cx="16" cy="112" r="6" fill="#000" stroke="#7DD3FC" stroke-width="2"/>
+                <circle cx="64" cy="144" r="5" fill="#F9A8D4"/>
+                <circle cx="16" cy="176" r="5" fill="#7DD3FC"/>
+                <circle cx="40" cy="208" r="5" fill="#C4B5FD"/>
+                <circle cx="16" cy="240" r="5" fill="#7DD3FC"/>
+              </svg>
+            </div>
+            <div class="msgs">
+              <div class="colhead">COMMIT MESSAGE</div>
+              <div class="row msg"><span class="wip">// WIP · 3 arquivos alterados</span></div>
+              <div class="row msg sel"><span class="bar-c" style="background:var(--l0)"></span><span class="s">Conflitos visíveis com seção própria e contagem</span><span class="a">Ana · agora</span><span class="av" style="background:var(--l0)">A</span></div>
+              <div class="row msg"><span class="bar-c" style="background:var(--l1)"></span><span class="s">Ajusta pistas do grafo em telas estreitas</span><span class="a">Rui · 2 h</span><span class="av" style="background:var(--l1)">R</span></div>
+              <div class="row msg"><span class="bar-c" style="background:var(--l0)"></span><span class="s">Merge branch diff lado a lado</span><span class="a">Ana · 5 h</span><span class="av" style="background:var(--l0)">A</span></div>
+              <div class="row msg"><span class="bar-c" style="background:var(--l2)"></span><span class="s">Diff lado a lado com destaque de sintaxe</span><span class="a">Bia · ontem</span><span class="av" style="background:var(--l2)">B</span></div>
+              <div class="row msg"><span class="bar-c" style="background:var(--l0)"></span><span class="s">Desfazer a última operação pelo reflog</span><span class="a">Ana · 2 dias</span><span class="av" style="background:var(--l0)">A</span></div>
+              <div class="row msg"><span class="bar-c" style="background:var(--l1)"></span><span class="s">Etiquetas ligadas ao nó do commit</span><span class="a">Rui · 3 dias</span><span class="av" style="background:var(--l1)">R</span></div>
+              <div class="row msg"><span class="bar-c" style="background:var(--l0)"></span><span class="s">Primeiro commit</span><span class="a">Ana · 1 sem</span><span class="av" style="background:var(--l0)">A</span></div>
+            </div>
+          </div>
+        </div>
+      </figure>
+    </div>
+  </section>
+
+  <!-- PROBLEMA / SOLUÇÃO -->
+  <section id="problema">
+    <div class="wrap">
+      <p class="kicker reveal"><span class="ph ph-warning-circle" aria-hidden="true"></span>O problema</p>
+      <h2 class="h2 grad reveal">O terminal guarda tudo e mostra quase nada</h2>
+      <p class="lead reveal">Um grafo em ASCII que ninguém lê, um reset que apaga o trabalho da tarde, um conflito que vira caça ao marcador. O Git é poderoso. A vista dele é que atrapalha.</p>
+      <div class="split">
+        <div class="panel bad reveal">
+          <span class="tag-l"><span class="ph ph-terminal-window" aria-hidden="true"></span>Hoje</span>
+          <h3>Você adivinha o estado do repositório</h3>
+          <ul>
+            <li><span class="ph ph-x" aria-hidden="true"></span>Branches e merges viram linhas tortas no terminal</li>
+            <li><span class="ph ph-x" aria-hidden="true"></span>Um comando errado e você vai atrás do reflog no escuro</li>
+            <li><span class="ph ph-x" aria-hidden="true"></span>Conflitos aparecem como blocos de marcadores no arquivo</li>
+          </ul>
+        </div>
+        <div class="panel good reveal">
+          <span class="tag-l"><span class="ph ph-check-circle" aria-hidden="true"></span>Com o GitMonster</span>
+          <h3>Você vê antes de agir</h3>
+          <ul>
+            <li><span class="ph ph-check" aria-hidden="true"></span>Grafo com pistas coloridas, merges e anel no HEAD</li>
+            <li><span class="ph ph-check" aria-hidden="true"></span>Desfazer e refazer a última operação em um clique</li>
+            <li><span class="ph ph-check" aria-hidden="true"></span>Editor de conflitos por bloco: nosso, deles, ambos ou à mão</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- BENEFÍCIOS -->
+  <section id="beneficios">
+    <div class="wrap">
+      <p class="kicker reveal"><span class="ph ph-sparkle" aria-hidden="true"></span>Benefícios</p>
+      <h2 class="h2 grad reveal">Menos medo de mexer no histórico</h2>
+      <div class="benefits">
+        <article class="card reveal"><div class="card-in">
+          <div class="icon"><span class="ph ph-git-branch" aria-hidden="true"></span></div>
+          <h3>Entenda o repositório num relance</h3>
+          <p>Etiquetas de branch e tag ligadas ao nó, local e remota diferenciadas, linha WIP no topo. Repositórios grandes rolam sem travar.</p>
+        </div></article>
+        <article class="card reveal"><div class="card-in">
+          <div class="icon"><span class="ph ph-arrow-counter-clockwise" aria-hidden="true"></span></div>
+          <h3>Desfaça sem pesquisar comandos</h3>
+          <p>Commit, amend, merge, pull, cherry pick, revert, reset e checkout podem ser desfeitos e refeitos pelo reflog.</p>
+        </div></article>
+        <article class="card reveal"><div class="card-in">
+          <div class="icon"><span class="ph ph-git-merge" aria-hidden="true"></span></div>
+          <h3>Merge e rebase arrastando</h3>
+          <p>Solte uma branch sobre outra e escolha merge ou rebase. Duplo clique na etiqueta faz o checkout. Rebase interativo com squash, fixup e drop.</p>
+        </div></article>
+        <article class="card reveal"><div class="card-in">
+          <div class="icon"><span class="ph ph-monitor" aria-hidden="true"></span></div>
+          <h3>Saiba cada comando que roda</h3>
+          <p>O Monitor lista os comandos git que o app executa, prontos para colar no terminal. Nada acontece escondido.</p>
+        </div></article>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAGLINE REVEAL -->
+  <section class="tagline" id="tagline" aria-label="Tagline">
+    <div class="wrap">
+      <p class="tl" id="tl" data-text="Você enxerga o repositório. Você decide cada passo. O Git continua sendo |o seu Git.|">Você enxerga o repositório. Você decide cada passo. O Git continua sendo o seu Git.</p>
+    </div>
+  </section>
+
+  <!-- COMO FUNCIONA -->
+  <section id="como-funciona">
+    <div class="wrap">
+      <p class="kicker reveal"><span class="ph ph-path" aria-hidden="true"></span>Como funciona</p>
+      <h2 class="h2 grad reveal">Do download ao primeiro commit em três passos</h2>
+      <ol class="steps">
+        <li class="step reveal"><span class="num">01</span><h3>Baixe e instale</h3><p>Rode o instalador para Windows. Se o Windows avisar que protegeu o computador, clique em Mais informações e depois em Executar assim mesmo.</p></li>
+        <li class="step reveal"><span class="num">02</span><h3>Abra ou clone um repositório</h3><p>Escolha uma pasta, clone por URL ou rode git init. Cada repositório ganha uma aba e a sessão volta quando você reabre o app.</p></li>
+        <li class="step reveal"><span class="num">03</span><h3>Revise e faça commit</h3><p>Stage por arquivo ou por hunk, diff unificado ou lado a lado, commit ou amend. Depois é só fazer push.</p></li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- PROVA -->
+  <section id="prova">
+    <div class="wrap">
+      <p class="kicker reveal"><span class="ph ph-shield-check" aria-hidden="true"></span>Prova</p>
+      <h2 class="h2 grad reveal">Fatos que você pode conferir</h2>
+      <p class="lead reveal">Sem contagem de usuários inventada. Estes são detalhes de como o app foi construído.</p>
+      <div class="facts">
+        <div class="fact reveal"><b>~40 ms</b><span>para calcular as pistas de 50 mil commits</span></div>
+        <div class="fact reveal"><b>Sem shell</b><span>o Git roda pela CLI com execFile e argumentos validados</span></div>
+        <div class="fact reveal"><b>DPAPI</b><span>tokens e chaves ficam criptografados e nunca chegam à interface</span></div>
+        <div class="fact reveal"><b>IA desligada</b><span>por padrão, sem telemetria, com consentimento antes do primeiro envio</span></div>
+      </div>
+      <figure class="quote reveal">
+        <small>Exemplo: substituir por depoimento real</small>
+        <p>"Espaço reservado para o relato de alguém que usa o GitMonster no dia a dia."</p>
+      </figure>
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section id="faq">
+    <div class="wrap">
+      <p class="kicker reveal"><span class="ph ph-question" aria-hidden="true"></span>Perguntas frequentes</p>
+      <h2 class="h2 grad reveal">O que perguntam antes de instalar</h2>
+      <div class="faq">
+        <details class="reveal"><summary>O GitMonster é gratuito mesmo?<span class="ph ph-plus" aria-hidden="true"></span></summary><p>Sim. Você baixa o instalador e usa. Não existe plano pago.</p></details>
+        <details class="reveal"><summary>Preciso ter o Git instalado?<span class="ph ph-plus" aria-hidden="true"></span></summary><p>Sim. O app usa o git do seu sistema, que precisa estar no PATH. As credenciais continuam com o Git Credential Manager.</p></details>
+        <details class="reveal"><summary>Por que o Windows mostra um aviso na instalação?<span class="ph ph-plus" aria-hidden="true"></span></summary><p>O instalador ainda não é assinado. Na primeira instalação aparece "O Windows protegeu o computador". Clique em Mais informações e depois em Executar assim mesmo.</p></details>
+        <details class="reveal"><summary>Funciona no macOS ou no Linux?<span class="ph ph-plus" aria-hidden="true"></span></summary><p>Por enquanto o GitMonster é distribuído só para Windows x64.</p></details>
+        <details class="reveal"><summary>Como funciona o desfazer?<span class="ph ph-plus" aria-hidden="true"></span></summary><p>O app usa o reflog do Git para desfazer e refazer a última operação: commit, amend, merge, pull, cherry pick, revert, reset ou checkout.</p></details>
+        <details class="reveal"><summary>A IA é obrigatória?<span class="ph ph-plus" aria-hidden="true"></span></summary><p>Não. Ela vem desligada. Se quiser, use a sua própria chave (Anthropic, OpenAI, Gemini ou Ollama) para sugerir mensagens de commit, explicar alterações ou propor resolução de conflitos. A resposta nunca é aplicada sozinha.</p></details>
+        <details class="reveal"><summary>Meu token do GitHub fica seguro?<span class="ph ph-plus" aria-hidden="true"></span></summary><p>O token pessoal fica criptografado com DPAPI e não chega à interface. Com ele você lista, cria e faz checkout de Pull Requests.</p></details>
+        <details class="reveal"><summary>Como recebo atualizações?<span class="ph ph-plus" aria-hidden="true"></span></summary><p>O app verifica ao abrir e a cada 6 horas e só avisa. O download acontece quando você pede.</p></details>
+      </div>
+    </div>
+  </section>
+
+  <!-- REVERSÃO DE RISCO -->
+  <section id="risco">
+    <div class="wrap">
+      <p class="kicker reveal"><span class="ph ph-hand-heart" aria-hidden="true"></span>Sem risco</p>
+      <h2 class="h2 grad reveal">Experimente sem compromisso</h2>
+      <div class="risk">
+        <div class="reveal"><span class="ph ph-currency-circle-dollar" aria-hidden="true"></span><p><b>Grátis</b><span>Sem cartão, sem plano pago, sem período de teste.</span></p></div>
+        <div class="reveal"><span class="ph ph-hard-drives" aria-hidden="true"></span><p><b>Local</b><span>Roda no seu computador com o Git que você já usa. Sem telemetria.</span></p></div>
+        <div class="reveal"><span class="ph ph-trash" aria-hidden="true"></span><p><b>Reversível</b><span>Não gostou? Desinstale pelo Windows. Seus repositórios continuam como estão.</span></p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CTA FINAL (idêntico ao do topo) -->
+  <section class="hero final" id="baixar">
+    <div class="wrap">
+      <h2 class="h2 grad reveal">Seu histórico Git claro sem decorar comandos</h2>
+      <p class="lead reveal">Cliente Git desktop gratuito para Windows, com grafo de commits e desfazer pelo reflog.</p>
+      <div class="cta reveal">
+        <a class="btn btn-primary" href="https://github.com/carlosbrito/gitmonster-releases/releases/latest">
+          <span class="ph ph-download-simple" aria-hidden="true"></span>Baixar o GitMonster grátis
+        </a>
+        <span class="meta">Windows x64 · versão 0.1.6 · usa o Git que já está no seu PATH</span>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap foot">
+    <span>GitMonster · cliente Git desktop para Windows</span>
+    <a href="https://github.com/carlosbrito/gitmonster-releases/releases/latest">Releases no GitHub</a>
+  </div>
+</footer>
+
+<script>
+(function(){
+  document.body.classList.remove('no-js');
+  var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // Tagline: quebra em palavras, trecho entre | recebe destaque
+  var tl = document.getElementById('tl');
+  var raw = tl.getAttribute('data-text');
+  var parts = raw.split('|');
+  tl.textContent = '';
+  tl.setAttribute('aria-label', raw.replace(/\|/g,''));
+  parts.forEach(function(chunk, idx){
+    chunk.split(' ').forEach(function(word){
+      if(!word) return;
+      var s = document.createElement('span');
+      s.className = 'w' + (idx === 1 ? ' hi' : '');
+      s.setAttribute('aria-hidden','true');
+      s.textContent = word;
+      tl.appendChild(s);
+      tl.appendChild(document.createTextNode(' '));
+    });
+  });
+
+  if(!('IntersectionObserver' in window) || reduce){
+    document.querySelectorAll('.reveal').forEach(function(el){el.classList.add('in')});
+    tl.querySelectorAll('.w').forEach(function(w){w.classList.add('on')});
+    return;
+  }
+
+  var io = new IntersectionObserver(function(entries){
+    entries.forEach(function(e){
+      if(e.isIntersecting){ e.target.classList.add('in'); io.unobserve(e.target); }
+    });
+  },{threshold:0.12, rootMargin:'0px 0px -40px 0px'});
+  document.querySelectorAll('.reveal').forEach(function(el){io.observe(el)});
+
+  var words = tl.querySelectorAll('.w');
+  var wio = new IntersectionObserver(function(entries){
+    entries.forEach(function(e){
+      if(e.isIntersecting){
+        words.forEach(function(w,i){ setTimeout(function(){ w.classList.add('on') }, i*80) });
+        wio.disconnect();
+      }
+    });
+  },{threshold:0.5});
+  wio.observe(tl);
+})();
+</script>
+</body>
+</html>

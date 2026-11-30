@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GitMonster · Versões da landing page</title>
+<link rel="icon" href="assets/logo.png">
+<style>
+  :root { --bg:#0f1115; --card:#181b22; --line:#2a2f3a; --text:#e8eaf0; --muted:#9aa1b2; --accent:#7ee787; }
+  @media (prefers-color-scheme: light) { :root { --bg:#f6f7f9; --card:#fff; --line:#dde1e8; --text:#161a22; --muted:#5a6273; --accent:#1a7f37; } }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:16px/1.6 "Segoe UI", sans-serif; }
+  main { max-width:1100px; margin:0 auto; padding:48px 16px; }
+  header { display:flex; gap:16px; align-items:center; margin-bottom:8px; }
+  header img { width:84px; height:56px; object-fit:contain; }
+  h1 { margin:0; font-size:1.9rem; }
+  p.lead { color:var(--muted); margin:0 0 32px; }
+  ol { list-style:none; padding:0; margin:0; display:grid; gap:16px; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); }
+  li { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:20px; display:flex; flex-direction:column; gap:8px; }
+  .n { font:600 .8rem ui-monospace, Consolas, monospace; color:var(--accent); }
+  h2 { margin:0; font-size:1.1rem; }
+  li p { margin:0; color:var(--muted); font-size:.92rem; flex:1; }
+  .links { display:flex; gap:12px; flex-wrap:wrap; font-size:.9rem; }
+  a { color:var(--accent); }
+  a.open { font-weight:600; }
+</style>
+</head>
+<body>
+<main>
+  <header><img src="assets/logo.png" alt="Logo do GitMonster"><h1>Landing pages do GitMonster</h1></header>
+  <p class="lead">Uma versão por skill da lista <a href="https://skillselion.com/design/landing-pages">skillselion.com/design/landing-pages</a>. Fatos e regras comuns em <a href="BRIEF.md">BRIEF.md</a>.</p>
+  <ol>
+    <li><span class="n">01</span><h2>landing-page-conversion-audit</h2><p>Página feita para passar na auditoria de conversão: match com o anúncio, dobra mobile, atrito, confiança no CTA.</p><div class="links"><a class="open" href="01-landing-page-conversion-audit.html">Abrir</a><a href="01-landing-page-conversion-audit.audit.md">Auditoria</a><a href="https://skillselion.com/skills/autonnel/autonnel-skills/landing-page-conversion-audit">Skill</a></div></li>
+    <li><span class="n">02</span><h2>brand-landingpage</h2><p>Entrevista de marca → tokens de design → página de propósito único. Inclui DESIGN.md e color-tokens.json.</p><div class="links"><a class="open" href="02-brand-landingpage.html">Abrir</a><a href="02-brand-landingpage/DESIGN.md">Design</a><a href="https://skillselion.com/skills/wshobson/agents/brand-landingpage">Skill</a></div></li>
+    <li><span class="n">03</span><h2>paid-landing-page-audit</h2><p>Página para tráfego pago, com match verbal, visual, de oferta e geo. Nav mínima, um CTA.</p><div class="links"><a class="open" href="03-paid-landing-page-audit.html">Abrir</a><a href="03-paid-landing-page-audit.audit.md">Auditoria</a><a href="https://skillselion.com/skills/mbfinotti/advertising-skills/paid-landing-page-audit">Skill</a></div></li>
+    <li><span class="n">04</span><h2>landing-page-design (inference-sh)</h2><p>Fórmula de 5 elementos acima da dobra, ordem clássica SaaS, CTA fixo no mobile.</p><div class="links"><a class="open" href="04-landing-page-design.html">Abrir</a><a href="https://skillselion.com/skills/magentosh/skills/landing-page-design">Skill</a></div></li>
+    <li><span class="n">05</span><h2>event-landing-page</h2><p>Lançamento online da 0.1.6 com CTA que muda conforme a data, JSON-LD de evento e WCAG 2.2 AA.</p><div class="links"><a class="open" href="05-event-landing-page.html">Abrir</a><a href="https://skillselion.com/skills/samber/dev-event-organizer-skills/event-landing-page">Skill</a></div></li>
+    <li><span class="n">06</span><h2>landing-page-design (elayadesign)</h2><p>Regras visuais estritas: escala de espaçamento fixa, Geist, sem gradiente de fundo, reveal com blur.</p><div class="links"><a class="open" href="06-landing-page-design-elaya.html">Abrir</a><a href="https://skillselion.com/skills/elayadesign/ai-design-skills/landing-page-design">Skill</a></div></li>
+    <li><span class="n">07</span><h2>landing-page-copywriter</h2><p>A copy é a protagonista: um framework (PAS, AIDA ou StoryBrand) estruturando a página inteira.</p><div class="links"><a class="open" href="07-landing-page-copywriter.html">Abrir</a><a href="https://skillselion.com/skills/onewave-ai/claude-skills/landing-page-copywriter">Skill</a></div></li>
+    <li><span class="n">08</span><h2>landing-page-generator</h2><p>Funil de 5 passos para anúncios: parar o scroll, confiança, valor, dúvidas, um pedido.</p><div class="links"><a class="open" href="08-landing-page-generator.html">Abrir</a><a href="https://skillselion.com/skills/kostja94/marketing-skills/landing-page-generator">Skill</a></div></li>
+    <li><span class="n">09</span><h2>ecommerce-landing-page</h2><p>O app tratado como ficha de produto em vitrine, com auditoria de CTA, confiança e plano de teste A/B.</p><div class="links"><a class="open" href="09-ecommerce-landing-page.html">Abrir</a><a href="09-ecommerce-landing-page.audit.md">Auditoria</a><a href="https://skillselion.com/skills/nexscope-ai/ecommerce-skills/ecommerce-landing-page">Skill</a></div></li>
+    <li><span class="n">10</span><h2>landing-page (jezweb)</h2><p>Tailwind via CDN, hero 60/40, FAQ com schema, tema de 3 estados.</p><div class="links"><a class="open" href="10-landing-page-jezweb.html">Abrir</a><a href="https://skillselion.com/skills/jezweb/claude-skills/landing-page">Skill</a></div></li>
+    <li><span class="n">11</span><h2>awwwards-landing-page</h2><p>Tipografia gigante, GSAP e ScrollTrigger, grafo que se desenha com o scroll.</p><div class="links"><a class="open" href="11-awwwards-landing-page.html">Abrir</a><a href="https://skillselion.com/skills/rebyteai-template/rebyte-skills/awwwards-landing-page">Skill</a></div></li>
+    <li><span class="n">12</span><h2>landing-page-guide-v2</h2><p>Uma direção ousada, 11 elementos obrigatórios, estatísticas com contagem animada.</p><div class="links"><a class="open" href="12-landing-page-guide-v2.html">Abrir</a><a href="https://skillselion.com/skills/bear2u/my-skills/landing-page-guide-v2">Skill</a></div></li>
+  </ol>
+</main>
+</body>
+</html>

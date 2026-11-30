@@ -1,0 +1,432 @@
+<!doctype html>
+<!-- Versão baseada na skill: landing-page-copywriter (https://skillselion.com/skills/onewave-ai/claude-skills/landing-page-copywriter) — regras aplicadas: framework PAS (Problema → Agitação → Solução), visível na estrutura com rótulos editoriais "P", "A", "S"; hero com headline de 7 palavras + subheadline + CTA + linha de confiança; 3 cenários reais de dev (reset, conflito de merge, grafo ilegível); 5 recursos focados em benefício + comparação com alternativas sem citar marcas; como funciona em 4 passos com ícone; prova social marcada como exemplo + métricas técnicas reais; preço com plano Gratuito único; FAQ com 6 objeções; CTA final com urgência honesta + garantia "grátis, desinstale quando quiser"; voz ativa, presente, "você", CTAs em 1ª pessoa; tipografia editorial (Fraunces + IBM Plex) com a copy como protagonista. -->
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GitMonster — seu histórico Git legível, seus erros reversíveis</title>
+<meta name="description" content="GitMonster: cliente Git gratuito para Windows com grafo de commits, desfazer pelo reflog e editor de conflitos por bloco.">
+<meta property="og:title" content="GitMonster — seu histórico Git legível, seus erros reversíveis">
+<meta property="og:description" content="Cliente Git gratuito para Windows com grafo de commits, desfazer pelo reflog e editor de conflitos por bloco.">
+<meta property="og:image" content="assets/logo.png">
+<link rel="icon" type="image/png" href="assets/logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#F3EDE2; --paper2:#EAE2D3; --ink:#1A1814; --soft:#5A544A; --rule:#CFC4B0;
+    --red:#C2410C; --green:#2F6B3A; --blue:#1D4E89; --violet:#6B3FA0;
+    --serif:"Fraunces",Georgia,"Times New Roman",serif;
+    --sans:"IBM Plex Sans",system-ui,sans-serif;
+    --mono:"IBM Plex Mono",Consolas,monospace;
+  }
+  *,*::before,*::after{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);font-size:18px;line-height:1.65;overflow-x:hidden}
+  a{color:inherit}
+  :focus-visible{outline:3px solid var(--red);outline-offset:3px}
+  .skip{position:absolute;left:12px;top:-60px;background:var(--ink);color:var(--paper);padding:10px 14px;z-index:9}
+  .skip:focus{top:12px}
+  .col{max-width:1100px;margin:0 auto;padding:0 28px}
+  .narrow{max-width:720px}
+  @media (max-width:600px){.col{padding:0 18px}}
+  h1,h2,h3{font-family:var(--serif);font-weight:600;line-height:1.05;margin:0;letter-spacing:-0.015em;text-wrap:balance}
+  p{margin:0 0 1em}
+  code{font-family:var(--mono);font-size:.85em;background:var(--paper2);padding:1px 6px;border-radius:3px}
+
+  /* masthead */
+  .mast{border-bottom:2px solid var(--ink)}
+  .mast .col{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-top:14px;padding-bottom:14px}
+  .logo{display:flex;align-items:center;gap:10px;text-decoration:none;font-family:var(--serif);font-weight:800;font-size:22px}
+  .logo img{width:36px;height:36px}
+  .mast small{font-family:var(--mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--soft)}
+
+  /* CTA */
+  .cta{display:inline-flex;align-items:center;gap:10px;background:var(--ink);color:var(--paper);text-decoration:none;font-weight:600;font-size:18px;padding:16px 26px;border-radius:2px;box-shadow:5px 5px 0 var(--red);transition:transform .2s ease,box-shadow .2s ease,background-color .2s ease}
+  .cta:hover{transform:translate(-2px,-2px);box-shadow:7px 7px 0 var(--red)}
+  .cta:active{transform:translate(3px,3px);box-shadow:2px 2px 0 var(--red)}
+  .cta svg{width:20px;height:20px}
+  .trust{margin-top:18px;font-size:14px;color:var(--soft);font-family:var(--mono);letter-spacing:.02em}
+
+  /* hero */
+  .hero{padding:72px 0 64px}
+  .eyebrow{font-family:var(--mono);font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--red);margin-bottom:22px}
+  .hero h1{font-size:clamp(46px,8.4vw,108px);font-weight:800;letter-spacing:-0.03em;max-width:14ch}
+  .hero h1 span{color:var(--red)}
+  .hero .deck{font-family:var(--serif);font-size:clamp(20px,2.4vw,26px);line-height:1.4;max-width:34em;margin:28px 0 36px;color:var(--soft);font-weight:400}
+
+  /* PAS labels */
+  .act{display:grid;grid-template-columns:120px minmax(0,1fr);gap:28px;padding:80px 0;border-top:2px solid var(--ink)}
+  .act-tag{position:sticky;top:24px;align-self:start}
+  .act-tag b{display:block;font-family:var(--serif);font-size:96px;line-height:.8;font-weight:800;color:var(--red)}
+  .act-tag span{display:block;margin-top:10px;font-family:var(--mono);font-size:12px;letter-spacing:.12em;text-transform:uppercase}
+  @media (max-width:760px){.act{grid-template-columns:minmax(0,1fr);gap:14px;padding:56px 0}.act-tag{position:static;display:flex;align-items:baseline;gap:12px}.act-tag b{font-size:64px}}
+  .act h2{font-size:clamp(34px,5vw,60px);margin-bottom:24px}
+  .lede{font-family:var(--serif);font-size:22px;line-height:1.5;color:var(--soft);max-width:36em}
+
+  .scenes{display:grid;grid-template-columns:repeat(3,1fr);gap:0;margin-top:40px;border:1px solid var(--rule)}
+  @media (max-width:900px){.scenes{grid-template-columns:1fr}}
+  .scene{padding:28px;border-right:1px solid var(--rule);background:var(--paper)}
+  .scene:last-child{border-right:0}
+  @media (max-width:900px){.scene{border-right:0;border-bottom:1px solid var(--rule)}.scene:last-child{border-bottom:0}}
+  .scene .time{font-family:var(--mono);font-size:12px;color:var(--red);letter-spacing:.08em;text-transform:uppercase}
+  .scene h3{font-size:26px;margin:10px 0 14px}
+  .scene pre{font-family:var(--mono);font-size:13px;background:var(--ink);color:#E9E3D6;padding:12px 14px;margin:0 0 14px;overflow-x:auto;border-radius:2px;white-space:pre}
+  .scene p{font-size:16px;color:var(--soft);margin:0}
+
+  .agit{font-family:var(--serif);font-size:clamp(26px,3.4vw,40px);line-height:1.3;max-width:24em;font-weight:400}
+  .agit strong{font-weight:800;background:linear-gradient(transparent 62%,#F2B591 62%)}
+  .agit-note{margin-top:28px;max-width:40em;color:var(--soft)}
+
+  /* solution */
+  .feats{margin-top:40px;display:grid;gap:0}
+  .feat{display:grid;grid-template-columns:56px 1fr 1.1fr;gap:24px;padding:26px 0;border-top:1px solid var(--rule);align-items:start}
+  .feat:last-child{border-bottom:1px solid var(--rule)}
+  .feat .n{font-family:var(--serif);font-size:36px;font-weight:800;color:var(--rule);line-height:1}
+  .feat h3{font-size:26px}
+  .feat p{margin:0;color:var(--soft)}
+  @media (max-width:760px){.feat{grid-template-columns:40px 1fr}.feat p{grid-column:2}}
+
+  .compare{margin-top:56px}
+  .compare h3{font-size:30px;margin-bottom:18px}
+  .tbl-wrap{overflow-x:auto;border:1px solid var(--ink)}
+  table{width:100%;border-collapse:collapse;font-size:16px;min-width:560px}
+  th,td{padding:12px 14px;text-align:left;border-bottom:1px solid var(--rule);vertical-align:top}
+  thead th{font-family:var(--mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;background:var(--ink);color:var(--paper);font-weight:500}
+  tbody th{font-weight:500}
+  td.us{background:#FFF8EC;font-weight:600}
+  .y{color:var(--green)} .n0{color:#9A3A1C}
+
+  /* graph figure */
+  .figure{margin:48px 0 0;background:#FFFDF8;border:1px solid var(--ink);padding:18px}
+  .figure figcaption{font-family:var(--mono);font-size:12px;color:var(--soft);margin-top:12px;letter-spacing:.04em}
+  .g{display:grid;grid-template-columns:150px 80px minmax(0,1fr);font-size:14px}
+  .g .h{font-family:var(--mono);font-size:11px;letter-spacing:.1em;color:var(--soft);padding:0 8px 8px}
+  .g .r{height:30px;display:flex;align-items:center;gap:6px;padding:0 8px;white-space:nowrap;overflow:hidden}
+  .g .lab{justify-content:flex-end}
+  .pill{font-family:var(--mono);font-size:11px;padding:2px 7px;border:1px solid currentColor;border-radius:3px;display:inline-flex;align-items:center;gap:4px}
+  .pill svg{width:11px;height:11px}
+  .sw{width:4px;height:16px;flex:none}
+  .who{color:var(--soft);font-size:12px;margin-left:auto}
+  .s{overflow:hidden;text-overflow:ellipsis}
+  @media (max-width:640px){.g{grid-template-columns:0 80px minmax(0,1fr)}.g .lab,.g>div:first-child{visibility:hidden}.g>div:first-child{overflow:hidden}.who{display:none}}
+
+  /* steps */
+  .steps{display:grid;grid-template-columns:repeat(4,1fr);gap:24px;margin-top:40px;list-style:none;padding:0;counter-reset:s}
+  @media (max-width:900px){.steps{grid-template-columns:repeat(2,1fr)}}
+  @media (max-width:520px){.steps{grid-template-columns:1fr}}
+  .steps li{border-top:4px solid var(--ink);padding-top:18px}
+  .steps .ic{width:44px;height:44px;border:2px solid var(--ink);display:grid;place-items:center;margin-bottom:16px;border-radius:50%}
+  .steps .ic svg{width:22px;height:22px}
+  .steps h3{font-size:22px;margin-bottom:8px}
+  .steps p{font-size:16px;color:var(--soft);margin:0}
+
+  /* proof */
+  .metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:0;border:1px solid var(--ink);margin-top:36px}
+  @media (max-width:800px){.metrics{grid-template-columns:repeat(2,1fr)}}
+  .metric{padding:24px;border-right:1px solid var(--rule)}
+  .metric:last-child{border-right:0}
+  .metric b{display:block;font-family:var(--serif);font-size:40px;font-weight:800;line-height:1}
+  .metric span{display:block;margin-top:8px;font-size:15px;color:var(--soft)}
+  .quotes{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;margin-top:36px}
+  @media (max-width:900px){.quotes{grid-template-columns:1fr}}
+  .q{border:1px dashed var(--rule);padding:22px;color:var(--soft);font-size:15px;opacity:.85}
+  .q .mark{display:inline-block;font-family:var(--mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;background:var(--paper2);padding:3px 8px;margin-bottom:12px}
+  .q p{font-family:var(--serif);font-size:19px;color:var(--ink);margin-bottom:10px}
+
+  /* pricing */
+  .price{margin-top:36px;display:grid;grid-template-columns:1fr 1.3fr;border:2px solid var(--ink);background:#FFFDF8}
+  @media (max-width:800px){.price{grid-template-columns:1fr}}
+  .price .l{padding:36px;border-right:2px solid var(--ink)}
+  @media (max-width:800px){.price .l{border-right:0;border-bottom:2px solid var(--ink)}}
+  .price .l small{font-family:var(--mono);font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--red)}
+  .price .amount{font-family:var(--serif);font-size:84px;font-weight:800;line-height:1;margin:10px 0}
+  .price .r{padding:36px}
+  .price ul{margin:0 0 28px;padding:0;list-style:none;columns:2;column-gap:28px}
+  @media (max-width:560px){.price ul{columns:1}}
+  .price li{padding:6px 0 6px 26px;position:relative;break-inside:avoid;font-size:16px}
+  .price li::before{content:"";position:absolute;left:0;top:13px;width:14px;height:8px;border-left:2px solid var(--green);border-bottom:2px solid var(--green);transform:rotate(-45deg)}
+
+  /* faq */
+  .faq{margin-top:32px}
+  .faq details{border-top:1px solid var(--ink)}
+  .faq details:last-child{border-bottom:1px solid var(--ink)}
+  .faq summary{cursor:pointer;list-style:none;padding:20px 40px 20px 0;font-family:var(--serif);font-size:24px;font-weight:600;position:relative;transition:color .2s ease}
+  .faq summary::-webkit-details-marker{display:none}
+  .faq summary::after{content:"+";position:absolute;right:4px;top:16px;font-family:var(--sans);font-size:28px;font-weight:400;transition:transform .2s ease}
+  .faq details[open] summary::after{transform:rotate(45deg)}
+  .faq summary:hover{color:var(--red)}
+  .faq details p{max-width:44em;color:var(--soft);padding-bottom:18px;margin:0}
+
+  /* final */
+  .final{background:var(--ink);color:var(--paper);padding:96px 0}
+  .final h2{font-size:clamp(40px,6.4vw,84px);font-weight:800;max-width:15ch}
+  .final p{font-family:var(--serif);font-size:22px;max-width:32em;color:#CFC6B5;margin:24px 0 36px}
+  .final .cta{background:var(--paper);color:var(--ink)}
+  .final .trust{color:#B8AE9C}
+  footer{padding:28px 0;font-size:14px;color:var(--soft)}
+  footer .col{display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px}
+
+  @media (prefers-reduced-motion:reduce){
+    html{scroll-behavior:auto}
+    *{transition:none !important;animation:none !important}
+  }
+</style>
+</head>
+<body>
+<a class="skip" href="#conteudo">Pular para o conteúdo</a>
+
+<header class="mast">
+  <div class="col">
+    <a class="logo" href="#conteudo"><img src="assets/logo.png" alt="Mascote do GitMonster" width="36" height="36">GitMonster</a>
+    <small>Cliente Git · Windows · v0.1.6</small>
+  </div>
+</header>
+
+<main id="conteudo">
+
+  <!-- HERO -->
+  <section class="hero">
+    <div class="col">
+      <p class="eyebrow">Para quem usa Git todo dia no Windows</p>
+      <h1>Seu histórico Git legível. Seus erros, <span>reversíveis.</span></h1>
+      <p class="deck">O GitMonster desenha o grafo de commits, mostra cada diff antes de você agir e desfaz a última operação pelo reflog. Você para de adivinhar o que o Git fez.</p>
+      <a class="cta" href="https://github.com/carlosbrito/gitmonster-releases/releases/latest">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        Quero baixar o GitMonster
+      </a>
+      <p class="trust">Gratuito · Windows x64 · usa o Git que você já tem · sem telemetria</p>
+    </div>
+  </section>
+
+  <div class="col">
+
+    <!-- P: PROBLEMA -->
+    <section class="act" id="problema" aria-labelledby="t-problema">
+      <div class="act-tag"><b>P</b><span>Problema</span></div>
+      <div>
+        <h2 id="t-problema">Você conhece estas três tardes.</h2>
+        <p class="lede">O Git não perde nada. Mas a forma como ele mostra as coisas faz você sentir que perdeu.</p>
+        <div class="scenes">
+          <article class="scene">
+            <span class="time">16h40 · sexta</span>
+            <h3>O reset que levou a tarde</h3>
+            <pre>$ git reset --hard HEAD~3
+HEAD is now at 4f1c2e0</pre>
+            <p>Você queria descartar um arquivo. Descartou três commits. Agora está abrindo o reflog e torcendo para lembrar qual hash era o certo.</p>
+          </article>
+          <article class="scene">
+            <span class="time">10h15 · segunda</span>
+            <h3>O conflito que ninguém entende</h3>
+            <pre>&lt;&lt;&lt;&lt;&lt;&lt;&lt; HEAD
+=======
+&gt;&gt;&gt;&gt;&gt;&gt;&gt; feature/login</pre>
+            <p>Doze arquivos em conflito, marcadores espalhados, e você não sabe qual lado é o seu. Resolve um, quebra outro.</p>
+          </article>
+          <article class="scene">
+            <span class="time">14h00 · qualquer dia</span>
+            <h3>O grafo que vira macarrão</h3>
+            <pre>* | | 9ab01 Merge
+|\ \ \
+| |/ /
+* | |  c33de fix</pre>
+            <p>Você roda <code>git log --graph</code> para entender onde a branch saiu. Recebe barras e asteriscos. Desiste e pergunta no chat.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- A: AGITAÇÃO -->
+    <section class="act" id="agitacao" aria-labelledby="t-agitacao">
+      <div class="act-tag"><b>A</b><span>Agitação</span></div>
+      <div>
+        <h2 id="t-agitacao" class="agit">Cada uma dessas tardes custa <strong>horas que você não recupera</strong> e deixa você com medo de mexer no histórico.</h2>
+        <p class="agit-note">E o medo tem efeito: você evita rebase, empilha commits de "ajuste", adia o merge até ele ficar enorme. O repositório piora justamente porque é difícil de ver. O terminal continua sendo ótimo para rodar comandos. Só não é bom para mostrar o que eles fizeram.</p>
+      </div>
+    </section>
+
+    <!-- S: SOLUÇÃO -->
+    <section class="act" id="solucao" aria-labelledby="t-solucao">
+      <div class="act-tag"><b>S</b><span>Solução</span></div>
+      <div>
+        <h2 id="t-solucao">O GitMonster põe o repositório na sua frente.</h2>
+        <p class="lede">É um cliente Git desktop gratuito para Windows. Ele usa o <code>git</code> do seu sistema, então nada muda no seu fluxo. Só passa a ser visível.</p>
+
+        <figure class="figure" aria-label="Ilustração do grafo do GitMonster">
+          <div class="g" role="img" aria-label="Grafo com etiquetas de branch e tag, pistas coloridas com um merge e anel no HEAD, e mensagens de commit">
+            <div>
+              <div class="h">BRANCH/TAG</div>
+              <div class="r lab"></div>
+              <div class="r lab"><span class="pill" style="color:var(--blue)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>main</span><span class="pill" style="color:var(--blue)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>origin</span></div>
+              <div class="r lab"><span class="pill" style="color:var(--violet)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>feature/login</span></div>
+              <div class="r lab"></div>
+              <div class="r lab"><span class="pill" style="color:var(--green)">v0.1.5</span></div>
+              <div class="r lab"></div>
+            </div>
+            <div>
+              <div class="h">GRAPH</div>
+              <svg width="80" height="180" viewBox="0 0 80 180" aria-hidden="true">
+                <line x1="15" y1="15" x2="15" y2="45" stroke="#1D4E89" stroke-width="2.5" stroke-dasharray="3 3"/>
+                <line x1="15" y1="45" x2="15" y2="165" stroke="#1D4E89" stroke-width="2.5"/>
+                <path d="M15 165 C15 150 40 150 40 135 L40 75" fill="none" stroke="#6B3FA0" stroke-width="2.5"/>
+                <path d="M15 135 C15 120 62 125 62 110 C62 95 15 100 15 105" fill="none" stroke="#C2410C" stroke-width="2.5"/>
+                <circle cx="15" cy="15" r="5" fill="#FFFDF8" stroke="#1D4E89" stroke-width="2" stroke-dasharray="2 2"/>
+                <circle cx="15" cy="45" r="10" fill="none" stroke="#1D4E89" stroke-width="2"/>
+                <circle cx="15" cy="45" r="5" fill="#1D4E89"/>
+                <circle cx="40" cy="75" r="5" fill="#6B3FA0"/>
+                <circle cx="15" cy="105" r="6" fill="#FFFDF8" stroke="#1D4E89" stroke-width="2.5"/>
+                <circle cx="62" cy="110" r="4.5" fill="#C2410C"/>
+                <circle cx="15" cy="135" r="5" fill="#1D4E89"/>
+                <circle cx="15" cy="165" r="5" fill="#1D4E89"/>
+              </svg>
+            </div>
+            <div>
+              <div class="h">COMMIT MESSAGE</div>
+              <div class="r"><span style="font-family:var(--mono);color:var(--soft)">// WIP</span></div>
+              <div class="r"><span class="sw" style="background:var(--blue)"></span><span class="s">Corrige validação do formulário</span><span class="who">Ana · agora</span></div>
+              <div class="r"><span class="sw" style="background:var(--violet)"></span><span class="s">Tela de login com lembrar sessão</span><span class="who">Rui · 1 h</span></div>
+              <div class="r"><span class="sw" style="background:var(--blue)"></span><span class="s">Merge branch hotfix/token</span><span class="who">Ana · 3 h</span></div>
+              <div class="r"><span class="sw" style="background:var(--blue)"></span><span class="s">Atualiza dependências</span><span class="who">Bia · ontem</span></div>
+              <div class="r"><span class="sw" style="background:var(--blue)"></span><span class="s">Primeiro commit</span><span class="who">Ana · 1 sem</span></div>
+            </div>
+          </div>
+          <figcaption>Ilustração. Etiqueta com computador é branch local; com nuvem, remota. O anel marca o HEAD.</figcaption>
+        </figure>
+
+        <div class="feats">
+          <div class="feat"><span class="n">1</span><h3>Você entende o histórico num relance</h3><p>Grafo em três colunas com pistas coloridas, merges, anel no HEAD e etiquetas ligadas ao nó. Rola liso mesmo em repositórios grandes.</p></div>
+          <div class="feat"><span class="n">2</span><h3>Você desfaz o erro com um clique</h3><p>Desfazer e Refazer a última operação, seja commit, amend, merge, pull, cherry-pick, revert, reset ou checkout. O app usa o reflog por você.</p></div>
+          <div class="feat"><span class="n">3</span><h3>Você resolve conflito bloco a bloco</h3><p>Para cada bloco, escolha o nosso, o deles, os dois ou edite à mão. Os conflitos ficam numa seção própria, com contagem.</p></div>
+          <div class="feat"><span class="n">4</span><h3>Você faz merge e rebase arrastando</h3><p>Solte uma branch sobre outra e escolha merge ou rebase. Rebase interativo para reordenar, squash, fixup e drop.</p></div>
+          <div class="feat"><span class="n">5</span><h3>Você continua aprendendo Git</h3><p>O Monitor mostra cada comando <code>git</code> que o app executa, pronto para colar no terminal. Nada acontece às escondidas.</p></div>
+        </div>
+
+        <div class="compare">
+          <h3>Por que não ficar como está?</h3>
+          <div class="tbl-wrap">
+            <table>
+              <thead><tr><th scope="col"></th><th scope="col">Só o terminal</th><th scope="col">Clientes pesados por assinatura</th><th scope="col">GitMonster</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">Grafo legível</th><td class="n0">ASCII</td><td class="y">Sim</td><td class="us y">Sim, com 50 mil commits em ~40 ms</td></tr>
+                <tr><th scope="row">Desfazer a última operação</th><td class="n0">Manual, via reflog</td><td>Varia</td><td class="us y">Um clique</td></tr>
+                <tr><th scope="row">Mostra os comandos executados</th><td class="y">Você digita</td><td class="n0">Raramente</td><td class="us y">Monitor com cada comando</td></tr>
+                <tr><th scope="row">IA com a sua chave</th><td class="n0">Não</td><td>Conta do fornecedor</td><td class="us y">Sua chave, desligada por padrão</td></tr>
+                <tr><th scope="row">Preço</th><td class="y">Grátis</td><td class="n0">Mensalidade</td><td class="us y">Grátis</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- COMO FUNCIONA -->
+    <section class="act" id="como" aria-labelledby="t-como">
+      <div class="act-tag"><b>→</b><span>Como funciona</span></div>
+      <div>
+        <h2 id="t-como">Quatro passos e você está no grafo.</h2>
+        <ol class="steps">
+          <li>
+            <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></div>
+            <h3>Baixe o instalador</h3><p>Pegue o <code>GitMonster-Setup-0.1.6.exe</code> na página de releases.</p>
+          </li>
+          <li>
+            <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg></div>
+            <h3>Passe pelo aviso</h3><p>O instalador não é assinado. Clique em "Mais informações" e em "Executar assim mesmo".</p>
+          </li>
+          <li>
+            <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.93a2 2 0 0 1-1.66-.9l-.82-1.2A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2Z"/></svg></div>
+            <h3>Abra um repositório</h3><p>Abra uma pasta, clone por URL ou crie com <code>git init</code>. Cada um vira uma aba.</p>
+          </li>
+          <li>
+            <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="6" r="3"/><circle cx="18" cy="18" r="3"/><path d="M6 9v12"/><path d="M18 15V9a6 6 0 0 0-6-6H9"/></svg></div>
+            <h3>Trabalhe vendo tudo</h3><p>Stage por hunk, diff lado a lado, commit, push. E desfaça se precisar.</p>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- PROVA -->
+    <section class="act" id="prova" aria-labelledby="t-prova">
+      <div class="act-tag"><b>✓</b><span>Prova</span></div>
+      <div>
+        <h2 id="t-prova">Números que dá para verificar.</h2>
+        <p class="lede">Nada de contagem de downloads. Estes são fatos de engenharia do próprio app.</p>
+        <div class="metrics">
+          <div class="metric"><b>~40 ms</b><span>para calcular as pistas de 50 mil commits</span></div>
+          <div class="metric"><b>0</b><span>shells abertos: o Git roda via <code>execFile</code></span></div>
+          <div class="metric"><b>DPAPI</b><span>criptografa tokens e chaves, que nunca chegam à interface</span></div>
+          <div class="metric"><b>6 h</b><span>intervalo da checagem de atualização, que só avisa</span></div>
+        </div>
+        <div class="quotes">
+          <figure class="q"><span class="mark">Exemplo — substituir por depoimento real</span><p>"Depoimento de um dev sobre recuperar trabalho com o Desfazer."</p><figcaption>Nome, cargo</figcaption></figure>
+          <figure class="q"><span class="mark">Exemplo — substituir por depoimento real</span><p>"Depoimento sobre resolver um conflito grande pelo editor de blocos."</p><figcaption>Nome, cargo</figcaption></figure>
+          <figure class="q"><span class="mark">Exemplo — substituir por depoimento real</span><p>"Depoimento sobre entender o grafo de um repositório antigo."</p><figcaption>Nome, cargo</figcaption></figure>
+        </div>
+      </div>
+    </section>
+
+    <!-- PREÇO -->
+    <section class="act" id="preco" aria-labelledby="t-preco">
+      <div class="act-tag"><b>R$</b><span>Preço</span></div>
+      <div>
+        <h2 id="t-preco">Um plano. Ele é grátis.</h2>
+        <div class="price">
+          <div class="l">
+            <small>Gratuito</small>
+            <div class="amount">R$ 0</div>
+            <p style="color:var(--soft);margin:0">Sem cartão, sem conta, sem período de teste.</p>
+          </div>
+          <div class="r">
+            <ul>
+              <li>Grafo de commits completo</li>
+              <li>Desfazer e Refazer</li>
+              <li>Editor de conflitos</li>
+              <li>Rebase interativo</li>
+              <li>Histórico do arquivo e blame</li>
+              <li>Abas e sessão restaurada</li>
+              <li>Pull Requests do GitHub</li>
+              <li>IA com a sua própria chave</li>
+            </ul>
+            <a class="cta" href="https://github.com/carlosbrito/gitmonster-releases/releases/latest">Quero baixar o GitMonster</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FAQ / OBJEÇÕES -->
+    <section class="act" id="faq" aria-labelledby="t-faq">
+      <div class="act-tag"><b>?</b><span>Objeções</span></div>
+      <div>
+        <h2 id="t-faq">Você deve estar pensando…</h2>
+        <div class="faq">
+          <details><summary>"Grátis assim? Qual é a pegadinha?"</summary><p>Não tem. O app é gratuito, não pede conta e não tem telemetria. Você baixa, usa e desinstala quando quiser.</p></details>
+          <details><summary>"Vou ter que abandonar o terminal?"</summary><p>Não. O GitMonster usa o <code>git</code> do seu PATH e as credenciais do Git Credential Manager. O Monitor mostra cada comando para você repetir no terminal.</p></details>
+          <details><summary>"O Windows disse que o app pode ser perigoso."</summary><p>Esse aviso aparece porque o instalador ainda não é assinado. Clique em "Mais informações" e em "Executar assim mesmo". Internamente, o Git roda sem shell, os argumentos são validados e o renderer roda isolado com CSP restritiva.</p></details>
+          <details><summary>"E se o app estragar meu repositório?"</summary><p>Ele executa comandos Git comuns, visíveis no Monitor. Commit, amend, merge, pull, cherry-pick, revert, reset e checkout podem ser desfeitos pelo reflog.</p></details>
+          <details><summary>"Não quero meu código indo para uma IA."</summary><p>A IA vem desligada. Se você ligar, usa a sua própria chave (Anthropic, OpenAI, Gemini ou Ollama), confirma antes do primeiro envio, e a resposta nunca é aplicada sozinha.</p></details>
+          <details><summary>"Uso Mac ou Linux."</summary><p>Por enquanto o GitMonster é só para Windows x64.</p></details>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- CTA FINAL -->
+  <section class="final" aria-labelledby="t-final">
+    <div class="col">
+      <h2 id="t-final">O próximo reset errado pode ser hoje.</h2>
+      <p>Instale agora, enquanto nada deu errado, e veja o repositório antes de mexer nele. Leva menos tempo que procurar o hash certo no reflog.</p>
+      <a class="cta" href="https://github.com/carlosbrito/gitmonster-releases/releases/latest">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        Quero baixar o GitMonster
+      </a>
+      <p class="trust">Grátis, desinstale quando quiser · Windows x64 · versão 0.1.6</p>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="col"><span>GitMonster · cliente Git desktop para Windows</span><a href="https://github.com/carlosbrito/gitmonster-releases/releases/latest">Releases</a></div>
+</footer>
+</body>
+</html>

@@ -1,0 +1,38 @@
+{
+  "$schema": "https://design-tokens.github.io/community-group/format/",
+  "$description": "Tokens de cor do GitMonster derivados de assets/logo.png (folha de marca: fundo quase preto, verde-limão das garras, off-white do cartão claro, verde profundo do 'GIT' no cartão claro).",
+  "color": {
+    "brand": {
+      "lime": { "$value": "#80FF2F", "$type": "color", "$description": "Verde-limão do logo (garras, nós, 'GIT'). Cor de ação primária." },
+      "lime-hover": { "$value": "#A2FF66", "$type": "color" },
+      "lime-deep": { "$value": "#2F8C0A", "$type": "color", "$description": "Verde do 'GIT' no cartão claro. Uso em fundos claros." },
+      "lime-glow": { "$value": "rgba(128, 255, 47, 0.18)", "$type": "color" }
+    },
+    "neutral": {
+      "ink-0": { "$value": "#050505", "$type": "color", "$description": "Fundo do cartão principal do logo." },
+      "ink-1": { "$value": "#0B0B0B", "$type": "color", "$description": "Fundo da página." },
+      "ink-2": { "$value": "#141414", "$type": "color", "$description": "Superfície (cartão escuro do logo)." },
+      "ink-3": { "$value": "#1E1E1E", "$type": "color", "$description": "Superfície elevada." },
+      "line": { "$value": "#2A2A2A", "$type": "color", "$description": "Bordas, como o contorno dos cartões do logo." },
+      "muted": { "$value": "#9C9C96", "$type": "color", "$description": "Texto secundário (cinza do slogan). Contraste 7.3:1 sobre ink-1." },
+      "paper": { "$value": "#F4F5F0", "$type": "color", "$description": "Off-white do cartão claro e do 'MONSTER'. Texto principal." }
+    },
+    "lane": {
+      "1": { "$value": "#80FF2F", "$type": "color" },
+      "2": { "$value": "#2EE6FF", "$type": "color" },
+      "3": { "$value": "#FF5CD6", "$type": "color" },
+      "4": { "$value": "#FFC23D", "$type": "color" }
+    },
+    "semantic": {
+      "bg": { "$value": "{color.neutral.ink-1}", "$type": "color" },
+      "surface": { "$value": "{color.neutral.ink-2}", "$type": "color" },
+      "surface-raised": { "$value": "{color.neutral.ink-3}", "$type": "color" },
+      "border": { "$value": "{color.neutral.line}", "$type": "color" },
+      "text": { "$value": "{color.neutral.paper}", "$type": "color" },
+      "text-muted": { "$value": "{color.neutral.muted}", "$type": "color" },
+      "action": { "$value": "{color.brand.lime}", "$type": "color" },
+      "action-text": { "$value": "{color.neutral.ink-0}", "$type": "color", "$description": "Texto sobre o botão limão (contraste ~17:1)." },
+      "focus": { "$value": "{color.brand.lime}", "$type": "color" }
+    }
+  }
+}

@@ -1,0 +1,167 @@
+<!-- Versão baseada na skill: paid-landing-page-audit (https://skillselion.com/skills/mbfinotti/advertising-skills/paid-landing-page-audit) — regras aplicadas: página para tráfego pago de busca (keyword "cliente git windows grafo"); match verbal (headline = título do anúncio), visual (mesma paleta azul/verde/branco de um anúncio de busca e a "prévia do anúncio" reproduzida), oferta (Grátis + Windows no título, no botão e nos requisitos) e geo (pt-BR, lang="pt-BR"); navegação mínima (só logo, sem links de saída); um único CTA (a mesma ação de baixar, repetida no final); sem números sociais inventados; prefers-reduced-motion. -->
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cliente Git para Windows com Grafo — Grátis | GitMonster</title>
+<meta name="description" content="Cliente Git para Windows com grafo de commits. Grátis. Baixe o GitMonster e veja branches, merges e tags num grafo colorido.">
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#ffffff; --soft:#f1f5fd; --ink:#101828; --muted:#4b5565; --line:#dbe3f0;
+    --blue:#1a4fd6; --blue-dk:#123a9e; --green:#137333; --chip:#e7f0ff;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{background:var(--bg);color:var(--ink);font-family:Manrope,system-ui,sans-serif;font-size:17px;line-height:1.6;overflow-x:hidden}
+  code{font-family:"JetBrains Mono",monospace;font-size:.86em;background:var(--soft);padding:1px 5px;border-radius:4px}
+  .col{max-width:760px;margin:0 auto;padding:0 18px}
+  header{border-bottom:1px solid var(--line)}
+  header .col{display:flex;align-items:center;gap:10px;height:58px;font-weight:800}
+  header img{width:30px;height:30px;border-radius:6px}
+
+  .adecho{margin:22px 0 0;font-size:.82rem;color:var(--muted);display:flex;gap:8px;align-items:center}
+  .adecho b{font-weight:600;color:var(--green)}
+  h1{font-size:clamp(1.85rem,6vw,3rem);line-height:1.1;margin:10px 0 12px;letter-spacing:-.025em;font-weight:800;color:var(--blue-dk)}
+  .lead{font-size:1.08rem;color:var(--muted);margin:0 0 20px}
+  .offer{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 20px;padding:0;list-style:none}
+  .offer li{background:var(--chip);color:var(--blue-dk);font-weight:600;font-size:.88rem;padding:5px 12px;border-radius:99px}
+  .offer li.g{background:#e6f4ea;color:var(--green)}
+
+  .cta{display:block;text-align:center;background:var(--blue);color:#fff;font-weight:800;font-size:1.12rem;text-decoration:none;padding:17px 20px;border-radius:12px;box-shadow:0 8px 20px -8px rgba(26,79,214,.6);transition:background .15s}
+  .cta:hover{background:var(--blue-dk)}
+  .cta:focus-visible{outline:3px solid #f59e0b;outline-offset:3px}
+  .cta small{display:block;font-weight:600;font-size:.8rem;opacity:.85;margin-top:2px}
+  .under{font-size:.86rem;color:var(--muted);margin:10px 0 0;text-align:center}
+
+  .graph{margin:34px 0 0;border:1px solid var(--line);border-radius:14px;background:var(--soft);padding:14px}
+  .graph svg{width:100%;height:auto;display:block}
+  .graph figcaption{font-size:.82rem;color:var(--muted);margin-top:8px;text-align:center}
+
+  section{padding:44px 0 0}
+  h2{font-size:1.5rem;margin:0 0 14px;letter-spacing:-.01em}
+  .list{margin:0;padding:0;list-style:none;display:grid;gap:12px}
+  .list li{display:grid;grid-template-columns:28px 1fr;gap:10px;align-items:start}
+  .list li::before{content:"";width:22px;height:22px;margin-top:3px;border-radius:50%;background:var(--blue) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3'%3E%3Cpath d='M5 12l5 5 9-10'/%3E%3C/svg%3E") center/14px no-repeat}
+  .list strong{display:block}
+  .list span{color:var(--muted);font-size:.95rem}
+
+  .req{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+  .req div{border:1px solid var(--line);border-radius:10px;padding:14px}
+  .req dt{font-size:.78rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:600}
+  .req dd{margin:4px 0 0;font-weight:800}
+  dl{margin:0}
+
+  .warn{border-left:4px solid #f59e0b;background:#fff8eb;border-radius:0 10px 10px 0;padding:14px 16px;font-size:.95rem}
+  .warn p{margin:0}
+
+  .final{padding:48px 0 60px}
+  .final h2{text-align:center}
+  footer{border-top:1px solid var(--line);padding:18px 0 30px;font-size:.8rem;color:var(--muted)}
+
+  @media (max-width:560px){
+    body{font-size:16px}
+    .req{grid-template-columns:1fr}
+    .adecho{margin-top:14px}
+    .lead{font-size:1rem}
+  }
+  @media (prefers-reduced-motion:reduce){*{transition:none !important}}
+</style>
+</head>
+<body>
+<header><div class="col"><img src="assets/logo.png" alt="" width="30" height="30">GitMonster</div></header>
+
+<main class="col">
+  <p class="adecho" aria-hidden="true"><b>gitmonster</b> › download › windows</p>
+  <h1>Cliente Git para Windows com Grafo — Grátis</h1>
+  <p class="lead">Baixe o GitMonster e veja branches, merges e tags num grafo de commits colorido. Feito para Windows, usa o Git que você já tem.</p>
+  <ul class="offer">
+    <li class="g">Grátis</li><li>Windows x64</li><li>Sem cadastro</li><li>v0.1.6</li>
+  </ul>
+
+  <a class="cta" id="cta" href="https://github.com/carlosbrito/gitmonster-releases/releases/latest" data-event="paid_download_click">
+    Baixar grátis para Windows
+    <small>Instalador .exe · GitHub Releases</small>
+  </a>
+  <p class="under">Requer Git instalado. Na 1ª instalação o Windows pode mostrar um aviso, <a href="#aviso">veja como seguir</a>.</p>
+
+  <figure class="graph">
+    <svg viewBox="0 0 700 250" role="img" aria-labelledby="g2">
+      <title id="g2">Grafo de commits: pista principal azul, branches verde e laranja que se juntam por merge, etiquetas de branch e tag</title>
+      <g fill="none" stroke-width="4" stroke-linecap="round">
+        <path d="M30 120 H670" stroke="#1a4fd6"/>
+        <path d="M150 120 C180 120 180 60 210 60 H430 C460 60 460 120 490 120" stroke="#137333"/>
+        <path d="M290 120 C315 120 315 185 340 185 H540 C565 185 565 120 590 120" stroke="#e8710a"/>
+      </g>
+      <g fill="#1a4fd6"><circle cx="70" cy="120" r="8"/><circle cx="150" cy="120" r="8"/><circle cx="290" cy="120" r="8"/><circle cx="490" cy="120" r="8"/><circle cx="590" cy="120" r="8"/></g>
+      <circle cx="640" cy="120" r="9" fill="#1a4fd6"/><circle cx="640" cy="120" r="14" fill="none" stroke="#101828" stroke-width="2.5"/>
+      <g fill="#137333"><circle cx="250" cy="60" r="7"/><circle cx="330" cy="60" r="7"/><circle cx="400" cy="60" r="7"/></g>
+      <g fill="#e8710a"><circle cx="380" cy="185" r="7"/><circle cx="470" cy="185" r="7"/></g>
+      <g font-family="JetBrains Mono, monospace" font-size="13" font-weight="600">
+        <rect x="586" y="146" width="96" height="24" rx="5" fill="#1a4fd6"/><text x="596" y="163" fill="#fff">▣ main</text>
+        <line x1="640" y1="134" x2="640" y2="146" stroke="#1a4fd6" stroke-width="2"/>
+        <rect x="360" y="20" width="128" height="24" rx="5" fill="#e6f4ea" stroke="#137333"/><text x="370" y="37" fill="#137333">☁ origin/grafo</text>
+        <line x1="400" y1="44" x2="400" y2="53" stroke="#137333" stroke-width="2"/>
+        <rect x="430" y="206" width="104" height="24" rx="5" fill="#fff1e6" stroke="#e8710a"/><text x="440" y="223" fill="#b45309">▣ feat/diff</text>
+        <line x1="470" y1="192" x2="470" y2="206" stroke="#e8710a" stroke-width="2"/>
+        <rect x="40" y="146" width="66" height="24" rx="5" fill="#fff" stroke="#4b5565"/><text x="50" y="163" fill="#4b5565">v0.1.5</text>
+        <line x1="70" y1="128" x2="70" y2="146" stroke="#4b5565" stroke-width="2"/>
+      </g>
+    </svg>
+    <figcaption>Ilustração do grafo do GitMonster: pistas coloridas, merges, etiquetas locais (▣) e remotas (☁), anel no HEAD.</figcaption>
+  </figure>
+
+  <section aria-labelledby="h-por">
+    <h2 id="h-por">O grafo que você procurou, e o resto do dia a dia</h2>
+    <ul class="list">
+      <li><div><strong>Grafo rápido em 3 colunas</strong><span>Etiquetas, pistas e mensagens lado a lado. O algoritmo de pistas processa 50 mil commits em ~40 ms.</span></div></li>
+      <li><div><strong>Arraste uma branch sobre outra</strong><span>Escolha merge ou rebase. Duplo clique na etiqueta faz checkout.</span></div></li>
+      <li><div><strong>Stage por hunk e diff lado a lado</strong><span>Com destaque de sintaxe, commit e amend.</span></div></li>
+      <li><div><strong>Conflitos por bloco</strong><span>Nosso, deles, ambos ou edição manual, com contagem do que falta.</span></div></li>
+      <li><div><strong>Desfazer a última operação</strong><span>Commit, merge, pull, reset, checkout: volta pelo reflog.</span></div></li>
+      <li><div><strong>Monitor de comandos</strong><span>Cada <code>git</code> executado aparece pronto para colar no terminal.</span></div></li>
+    </ul>
+  </section>
+
+  <section aria-labelledby="h-req">
+    <h2 id="h-req">Requisitos</h2>
+    <dl class="req">
+      <div><dt>Sistema</dt><dd>Windows x64</dd></div>
+      <div><dt>Dependência</dt><dd>Git no PATH</dd></div>
+      <div><dt>Preço</dt><dd>Grátis</dd></div>
+    </dl>
+  </section>
+
+  <section id="aviso" aria-labelledby="h-aviso">
+    <h2 id="h-aviso">Aviso “O Windows protegeu o computador”</h2>
+    <div class="warn"><p>O instalador ainda não é assinado digitalmente, então o SmartScreen mostra esse aviso na 1ª instalação. Clique em <strong>Mais informações</strong> e depois em <strong>Executar assim mesmo</strong>. O app usa Git via <code>execFile</code> (sem shell), interface em sandbox e guarda tokens só criptografados (DPAPI).</p></div>
+  </section>
+
+  <section class="final" aria-labelledby="h-fim">
+    <h2 id="h-fim">Cliente Git para Windows com grafo, grátis.</h2>
+    <a class="cta" href="https://github.com/carlosbrito/gitmonster-releases/releases/latest" data-event="paid_download_click" data-location="final">
+      Baixar grátis para Windows
+      <small>Instalador .exe · GitHub Releases</small>
+    </a>
+  </section>
+</main>
+
+<footer><div class="col">GitMonster v0.1.6 · Gratuito · Windows x64</div></footer>
+
+<script>
+  // Captura UTM/gclid para cruzar clique com campanha (sem enviar a lugar nenhum até ligar o tracking).
+  window.dataLayer = window.dataLayer || [];
+  var p = new URLSearchParams(location.search), utm = {};
+  ['utm_source','utm_medium','utm_campaign','utm_term','gclid'].forEach(function(k){ if(p.get(k)) utm[k] = p.get(k); });
+  window.dataLayer.push(Object.assign({event:'paid_lp_view'}, utm));
+  document.addEventListener('click', function(e){
+    var a = e.target.closest('[data-event]');
+    if (a) window.dataLayer.push(Object.assign({event:a.dataset.event, location:a.dataset.location||'hero'}, utm));
+  });
+</script>
+</body>
+</html>

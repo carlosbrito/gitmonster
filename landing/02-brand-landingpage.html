@@ -1,0 +1,381 @@
+<!-- Versão baseada na skill: brand-landingpage (https://skillselion.com/skills/wshobson/agents/brand-landingpage) — regras aplicadas: entrevista de marca respondida (ver 02-brand-landingpage/DESIGN.md), parâmetros de design system convertidos em tokens (02-brand-landingpage/color-tokens.json: cores derivadas do logo, Archivo condensada itálica + JetBrains Mono, cantos 28/16/999 px), página de propósito único (baixar), copy orientada a resultado, layout desktop + mobile, sem dados inventados, prefers-reduced-motion. -->
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GitMonster — Liberte seus commits</title>
+<meta name="description" content="GitMonster: cliente Git gratuito para Windows com grafo de commits rápido, editor de conflitos e desfazer pelo reflog.">
+<link rel="icon" href="assets/logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,100..900;1,62..125,100..900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  /* ===== Tokens (espelho de 02-brand-landingpage/color-tokens.json) ===== */
+  :root {
+    --ink-0: #050505; --ink-1: #0B0B0B; --ink-2: #141414; --ink-3: #1E1E1E; --line: #2A2A2A;
+    --muted: #9C9C96; --paper: #F4F5F0;
+    --lime: #80FF2F; --lime-hover: #A2FF66; --lime-deep: #2F8C0A; --lime-glow: rgba(128,255,47,.18);
+    --lane-1: #80FF2F; --lane-2: #2EE6FF; --lane-3: #FF5CD6; --lane-4: #FFC23D;
+    --r-card: 28px; --r-btn: 16px; --r-chip: 999px;
+    --f-display: "Archivo", system-ui, sans-serif;
+    --f-body: "Archivo", system-ui, sans-serif;
+    --f-mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+    --max: 1200px;
+    color-scheme: dark;
+  }
+  *, *::before, *::after { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; background: var(--ink-1); color: var(--paper);
+    font-family: var(--f-body); font-size: 1.0625rem; line-height: 1.6;
+    font-variation-settings: "wdth" 100; overflow-x: hidden;
+  }
+  img, svg { max-width: 100%; display: block; }
+  a { color: inherit; }
+  :focus-visible { outline: 3px solid var(--lime); outline-offset: 3px; border-radius: 6px; }
+  .wrap { width: min(100% - 32px, var(--max)); margin-inline: auto; }
+
+  /* ===== Logo recortado da folha de marca (assets/logo.png) ===== */
+  .mark {
+    --s: 44px; width: var(--s); height: var(--s); flex: none;
+    background: var(--ink-0) url("assets/logo.png") no-repeat;
+    background-size: calc(var(--s) * 4.571) auto;
+    background-position: calc(var(--s) * -1.0357) calc(var(--s) * -0.75);
+    border-radius: 12px; border: 1px solid var(--line);
+  }
+  .wordmark {
+    --w: 220px; width: var(--w); height: calc(var(--w) * .19);
+    background: url("assets/logo.png") no-repeat;
+    background-size: calc(var(--w) * 2.188) auto;
+    background-position: calc(var(--w) * -.2393) calc(var(--w) * -.906);
+  }
+
+  /* ===== Tipografia ===== */
+  .display, h2 {
+    font-family: var(--f-display); font-style: italic; font-weight: 900;
+    font-variation-settings: "wdth" 62; text-transform: uppercase;
+    line-height: .92; letter-spacing: -.01em; margin: 0;
+  }
+  .display { font-size: clamp(2.9rem, 5.6vw, 5.2rem); }
+  h2 { font-size: clamp(2.2rem, 5vw, 4rem); }
+  h3 { font-size: 1.35rem; margin: 0 0 .4rem; line-height: 1.25; font-weight: 700; }
+  .g { color: var(--lime); }
+  .label {
+    font-family: var(--f-mono); font-size: .75rem; font-weight: 700; letter-spacing: .3em;
+    text-transform: uppercase; color: var(--muted); font-style: italic;
+  }
+  p { margin: 0 0 1rem; }
+  .lead { font-size: clamp(1.125rem, 1.6vw, 1.3rem); color: #D6D7D1; max-width: 34rem; }
+
+  /* ===== Botão ===== */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: .65rem;
+    min-height: 56px; padding: 0 1.6rem; border-radius: var(--r-btn);
+    background: var(--lime); color: var(--ink-0); text-decoration: none;
+    font-weight: 800; font-size: 1.1rem; letter-spacing: .01em;
+    box-shadow: 0 0 0 0 var(--lime-glow), 0 10px 30px -10px rgba(128,255,47,.55);
+    transition: background .15s, transform .15s;
+  }
+  .btn:hover { background: var(--lime-hover); transform: translateY(-2px); }
+  .btn svg { width: 22px; height: 22px; }
+  .btn small { font-weight: 600; opacity: .75; font-size: .85rem; }
+  .fine { font-size: .9rem; color: var(--muted); margin-top: .9rem; }
+  .fine code, code { font-family: var(--f-mono); font-size: .88em; color: var(--paper); background: var(--ink-3); padding: .1em .4em; border-radius: 6px; }
+
+  /* ===== Topo ===== */
+  .top { display: flex; align-items: center; justify-content: space-between; padding: 20px 0; }
+  .brand { display: flex; align-items: center; gap: 12px; text-decoration: none; }
+  .brand .wordmark { --w: 170px; }
+  .ver { font-family: var(--f-mono); font-size: .8rem; color: var(--muted); border: 1px solid var(--line); border-radius: var(--r-chip); padding: .35rem .8rem; }
+
+  /* ===== Hero ===== */
+  .hero { position: relative; padding: clamp(32px, 6vw, 72px) 0 clamp(56px, 8vw, 110px); isolation: isolate; }
+  .claws { position: absolute; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
+  .claws path { stroke: var(--lime); stroke-width: 2; fill: none; opacity: .14; stroke-dasharray: 1400; stroke-dashoffset: 1400; animation: scratch 1.1s cubic-bezier(.7,0,.2,1) forwards; }
+  .claws path:nth-child(2) { animation-delay: .12s; } .claws path:nth-child(3) { animation-delay: .24s; }
+  @keyframes scratch { to { stroke-dashoffset: 0; } }
+  .hero-grid { display: grid; grid-template-columns: 1.05fr 1fr; gap: clamp(32px, 5vw, 64px); align-items: center; }
+  .hero .label { display: block; margin-bottom: 1.1rem; }
+  .hero .display { margin-bottom: 1.4rem; }
+  .hero .lead { margin-bottom: 2rem; }
+
+  /* ===== Cartão do grafo ===== */
+  .card { background: var(--ink-2); border: 1px solid var(--line); border-radius: var(--r-card); }
+  .graph-card { padding: 18px 18px 10px; box-shadow: 0 40px 80px -40px rgba(128,255,47,.25); transform: rotate(-1.2deg); }
+  .graph-card .bar { display: flex; gap: 8px; align-items: center; padding: 0 4px 12px; border-bottom: 1px solid var(--line); margin-bottom: 8px; }
+  .graph-card .bar i { width: 10px; height: 10px; border-radius: 50%; background: var(--ink-3); border: 1px solid var(--line); }
+  .graph-card .bar span { margin-left: auto; font-family: var(--f-mono); font-size: .72rem; color: var(--muted); }
+  .graph text { font-family: var(--f-mono); }
+
+  /* ===== Seções ===== */
+  section { padding: clamp(64px, 9vw, 120px) 0; }
+  .sec-head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 16px 40px; margin-bottom: clamp(32px, 5vw, 56px); }
+  .sec-head p { max-width: 30rem; color: var(--muted); margin: 0; }
+  .trio { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+  .trio .card { padding: 28px; position: relative; overflow: hidden; }
+  .trio .tag { font-family: var(--f-display); font-style: italic; font-weight: 900; font-variation-settings: "wdth" 62; text-transform: uppercase; font-size: 2.4rem; line-height: 1; color: var(--lime); display: block; margin-bottom: 1rem; }
+  .trio p { color: #C9CAC4; margin: 0; }
+  .trio .card::after { content: ""; position: absolute; right: -30px; top: -30px; width: 120px; height: 120px; background: repeating-linear-gradient(115deg, transparent 0 18px, rgba(128,255,47,.08) 18px 20px); }
+
+  .cols { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin-top: 24px; }
+  .cols div { border-top: 2px solid var(--lime); padding-top: 14px; }
+  .cols b { font-family: var(--f-mono); font-size: .8rem; letter-spacing: .2em; display: block; margin-bottom: .4rem; }
+  .cols p { color: var(--muted); font-size: .98rem; margin: 0; }
+
+  .showcase { padding: clamp(16px, 3vw, 28px); }
+
+  .split { display: grid; grid-template-columns: 1fr 1.1fr; gap: clamp(32px, 5vw, 72px); align-items: start; }
+  .checks { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
+  .checks li { display: grid; grid-template-columns: 28px 1fr; gap: 14px; padding: 18px 20px; background: var(--ink-2); border: 1px solid var(--line); border-radius: 18px; }
+  .checks svg { width: 28px; height: 28px; color: var(--lime); }
+  .checks b { display: block; }
+  .checks span { color: var(--muted); font-size: .97rem; }
+
+  .steps { counter-reset: s; display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; list-style: none; margin: 0; padding: 0; }
+  .steps li { counter-increment: s; padding: 28px; }
+  .steps li::before { content: "0" counter(s); font-family: var(--f-display); font-style: italic; font-weight: 900; font-variation-settings: "wdth" 62; font-size: 3.4rem; line-height: 1; color: transparent; -webkit-text-stroke: 1.5px var(--lime); display: block; margin-bottom: .8rem; }
+  .steps p { color: var(--muted); margin: 0; }
+
+  .final { text-align: center; position: relative; overflow: hidden; }
+  .final .card { padding: clamp(40px, 7vw, 88px) 24px; background: radial-gradient(circle at 50% 0%, rgba(128,255,47,.12), transparent 60%), var(--ink-2); }
+  .final .mark { --s: 84px; margin: 0 auto 24px; border-radius: 22px; }
+  .final h2 { margin-bottom: 1rem; }
+  .final .lead { margin: 0 auto 2rem; }
+
+  footer { border-top: 1px solid var(--line); padding: 28px 0 40px; color: var(--muted); font-size: .9rem; }
+  footer .wrap { display: flex; flex-wrap: wrap; gap: 12px 24px; justify-content: space-between; }
+  footer a { color: var(--paper); display: inline-block; padding: 4px 0; min-height: 24px; }
+
+  /* ===== Responsivo ===== */
+  @media (max-width: 1023px) {
+    .hero-grid, .split { grid-template-columns: 1fr; }
+    .graph-card { transform: none; }
+    .trio, .steps { grid-template-columns: 1fr 1fr; }
+    .trio .card:last-child { grid-column: 1 / -1; }
+    .steps li:last-child { grid-column: 1 / -1; }
+  }
+  @media (max-width: 640px) {
+    body { font-size: 1rem; }
+    .trio, .steps, .cols { grid-template-columns: 1fr; }
+    .btn { width: 100%; min-height: 56px; }
+    .ver { display: none; }
+    .brand .wordmark { --w: 140px; }
+    .graph-card { padding: 12px 10px 6px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .claws path { animation: none; stroke-dashoffset: 0; }
+    .btn { transition: none; } .btn:hover { transform: none; }
+  }
+</style>
+</head>
+<body>
+
+<header class="wrap top">
+  <span class="brand">
+    <span class="mark" role="img" aria-label="Logo do GitMonster"></span>
+    <span class="wordmark" role="img" aria-label="GitMonster"></span>
+  </span>
+  <span class="ver">v0.1.6 · Windows x64</span>
+</header>
+
+<main>
+  <!-- HERO -->
+  <section class="hero" aria-labelledby="h-hero">
+    <svg class="claws" viewBox="0 0 1440 800" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <path d="M860 -40 C 760 260, 640 520, 470 860"/>
+      <path d="M990 -40 C 890 260, 770 520, 600 860"/>
+      <path d="M1120 -40 C 1020 260, 900 520, 730 860"/>
+    </svg>
+    <div class="wrap hero-grid">
+      <div>
+        <span class="label">Liberte seus commits</span>
+        <h1 id="h-hero" class="display">Domine o histórico.<br><span class="g">Sem arranhar</span> o repositório.</h1>
+        <p class="lead">Veja cada branch, merge e conflito num grafo que abre na hora. Arraste para fazer merge ou rebase, e desfaça o último passo se errar.</p>
+        <a class="btn" href="https://github.com/carlosbrito/gitmonster-releases/releases/latest">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 20h16"/></svg>
+          Baixar grátis para Windows
+        </a>
+        <p class="fine">Gratuito · Windows x64 · requer <code>git</code> no PATH</p>
+      </div>
+
+      <div class="card graph-card">
+        <div class="bar" aria-hidden="true"><i></i><i></i><i></i><span>gitmonster · main</span></div>
+        <svg class="graph" viewBox="0 0 560 360" role="img" aria-label="Ilustração do grafo de commits do GitMonster: etiquetas de branch à esquerda, pistas coloridas com merges no centro e mensagens de commit à direita.">
+          <!-- cabeçalho de colunas -->
+          <g fill="#9C9C96" font-size="10" letter-spacing="2">
+            <text x="10" y="16">BRANCH/TAG</text><text x="168" y="16">GRAPH</text><text x="262" y="16">COMMIT MESSAGE</text>
+          </g>
+          <!-- pistas -->
+          <g fill="none" stroke-width="3" stroke-linecap="round">
+            <path d="M190 48 V340" stroke="#80FF2F"/>
+            <path d="M190 88 C 190 104, 214 104, 214 120 V 248 C 214 264, 190 264, 190 280" stroke="#2EE6FF"/>
+            <path d="M214 152 C 214 168, 238 168, 238 184 V 216 C 238 232, 214 232, 214 248" stroke="#FF5CD6"/>
+            <path d="M190 48 V 56" stroke="#80FF2F" stroke-dasharray="3 4"/>
+          </g>
+          <!-- linhas -->
+          <g font-size="12.5">
+            <!-- WIP -->
+            <circle cx="190" cy="48" r="6" fill="#141414" stroke="#80FF2F" stroke-width="2" stroke-dasharray="3 2"/>
+            <text x="262" y="52" fill="#9C9C96" font-style="italic">// WIP</text>
+            <!-- HEAD merge -->
+            <g>
+              <rect x="10" y="74" width="92" height="22" rx="11" fill="rgba(128,255,47,.16)" stroke="#80FF2F"/>
+              <path d="M20 81h10v7H20z M18 91h14" stroke="#80FF2F" fill="none" stroke-width="1.4"/>
+              <text x="38" y="89" fill="#F4F5F0" font-size="11">main</text>
+              <rect x="106" y="74" width="52" height="22" rx="11" fill="#1E1E1E" stroke="#2A2A2A"/>
+              <path d="M115 90a4 4 0 0 1 1-7.8 5 5 0 0 1 9.4 1.6 3 3 0 0 1-.4 6.2z" fill="none" stroke="#9C9C96" stroke-width="1.3"/>
+              <text x="130" y="89" fill="#9C9C96" font-size="10">orig</text>
+              <path d="M158 85 H184" stroke="#80FF2F" stroke-width="1.5" stroke-dasharray="2 3"/>
+              <circle cx="190" cy="88" r="10" fill="none" stroke="#80FF2F" stroke-width="2"/>
+              <circle cx="190" cy="88" r="6" fill="#80FF2F"/>
+              <rect x="252" y="78" width="3" height="20" fill="#80FF2F"/>
+              <text x="262" y="92" fill="#F4F5F0" font-weight="700">Merge feature/grafo</text>
+              <text x="548" y="92" fill="#9C9C96" font-size="10.5" text-anchor="end">agora</text>
+            </g>
+            <!-- lane 2 commit -->
+            <circle cx="214" cy="120" r="6" fill="#2EE6FF"/>
+            <rect x="252" y="110" width="3" height="20" fill="#2EE6FF"/>
+            <text x="262" y="124" fill="#F4F5F0">Pistas virtualizadas no canvas</text>
+            <text x="548" y="124" fill="#9C9C96" font-size="10.5" text-anchor="end">2 h</text>
+            <!-- lane 2 w/ label -->
+            <rect x="34" y="142" width="124" height="22" rx="11" fill="rgba(46,230,255,.12)" stroke="#2EE6FF"/>
+            <text x="46" y="157" fill="#F4F5F0" font-size="11">feature/grafo</text>
+            <path d="M158 153 H208" stroke="#2EE6FF" stroke-width="1.5" stroke-dasharray="2 3"/>
+            <circle cx="214" cy="152" r="6" fill="#2EE6FF"/>
+            <rect x="252" y="142" width="3" height="20" fill="#2EE6FF"/>
+            <text x="262" y="156" fill="#F4F5F0">Paginação automática</text>
+            <text x="548" y="156" fill="#9C9C96" font-size="10.5" text-anchor="end">5 h</text>
+            <!-- lane 3 -->
+            <rect x="30" y="174" width="128" height="22" rx="11" fill="rgba(255,92,214,.12)" stroke="#FF5CD6"/>
+            <text x="42" y="189" fill="#F4F5F0" font-size="11">fix/conflitos</text>
+            <path d="M158 185 H232" stroke="#FF5CD6" stroke-width="1.5" stroke-dasharray="2 3"/>
+            <circle cx="238" cy="184" r="6" fill="#FF5CD6"/>
+            <rect x="252" y="174" width="3" height="20" fill="#FF5CD6"/>
+            <text x="262" y="188" fill="#F4F5F0">Escolher bloco: nosso ou deles</text>
+            <text x="548" y="188" fill="#9C9C96" font-size="10.5" text-anchor="end">ontem</text>
+            <circle cx="238" cy="216" r="6" fill="#FF5CD6"/>
+            <rect x="252" y="206" width="3" height="20" fill="#FF5CD6"/>
+            <text x="262" y="220" fill="#F4F5F0">Contagem de conflitos</text>
+            <text x="548" y="220" fill="#9C9C96" font-size="10.5" text-anchor="end">ontem</text>
+            <circle cx="214" cy="248" r="6" fill="#2EE6FF"/>
+            <rect x="252" y="238" width="3" height="20" fill="#2EE6FF"/>
+            <text x="262" y="252" fill="#F4F5F0">Merge fix/conflitos</text>
+            <text x="548" y="252" fill="#9C9C96" font-size="10.5" text-anchor="end">2 d</text>
+            <!-- tag -->
+            <rect x="62" y="270" width="96" height="22" rx="6" fill="rgba(255,194,61,.12)" stroke="#FFC23D"/>
+            <text x="74" y="285" fill="#FFC23D" font-size="11">◆ v0.1.5</text>
+            <path d="M158 281 H184" stroke="#FFC23D" stroke-width="1.5" stroke-dasharray="2 3"/>
+            <circle cx="190" cy="280" r="6" fill="#80FF2F"/>
+            <rect x="252" y="270" width="3" height="20" fill="#80FF2F"/>
+            <text x="262" y="284" fill="#F4F5F0">chore: versão 0.1.5</text>
+            <text x="548" y="284" fill="#9C9C96" font-size="10.5" text-anchor="end">3 d</text>
+            <circle cx="190" cy="312" r="6" fill="#80FF2F"/>
+            <rect x="252" y="302" width="3" height="20" fill="#80FF2F"/>
+            <text x="262" y="316" fill="#F4F5F0">Desfazer pelo reflog</text>
+            <text x="548" y="316" fill="#9C9C96" font-size="10.5" text-anchor="end">4 d</text>
+          </g>
+        </svg>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3 RESULTADOS -->
+  <section aria-labelledby="h-res" style="padding-top:0">
+    <div class="wrap">
+      <div class="sec-head">
+        <h2 id="h-res">Forte. Rápido.<br><span class="g">Bem treinado.</span></h2>
+        <p>O monstro trabalha em cima do seu próprio <code>git</code>. Você ganha visão e controle sem trocar de ferramenta.</p>
+      </div>
+      <div class="trio">
+        <article class="card">
+          <span class="tag">Afiado</span>
+          <h3>Repositórios grandes abrem sem travar</h3>
+          <p>O algoritmo de pistas processa 50 mil commits em cerca de 40 ms, e o canvas virtualizado só desenha o que está na tela.</p>
+        </article>
+        <article class="card">
+          <span class="tag">Confiável</span>
+          <h3>Errou? Volte um passo</h3>
+          <p>Desfazer e refazer a última operação pelo reflog: commit, amend, merge, pull, cherry-pick, revert, reset ou checkout.</p>
+        </article>
+        <article class="card">
+          <span class="tag">Brincalhão</span>
+          <h3>Merge com um arrasto</h3>
+          <p>Solte uma branch sobre a outra e escolha merge ou rebase. Duplo clique na etiqueta faz checkout.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- VITRINE DO GRAFO -->
+  <section aria-labelledby="h-graph" style="padding-top:0">
+    <div class="wrap">
+      <div class="card showcase">
+        <span class="label">O grafo</span>
+        <h2 id="h-graph" style="margin:.6rem 0 0">Entenda o histórico <span class="g">num olhar</span></h2>
+        <div class="cols">
+          <div><b>BRANCH/TAG</b><p>Etiquetas ligadas ao nó. Computador = local, nuvem = remota.</p></div>
+          <div><b>GRAPH</b><p>Pistas coloridas, merges visíveis e um anel marcando o HEAD.</p></div>
+          <div><b>COMMIT MESSAGE</b><p>Assunto, autor, data relativa e avatar. A linha <code>// WIP</code> mostra o que ainda não foi commitado.</p></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SEGURANÇA -->
+  <section aria-labelledby="h-sec" style="padding-top:0">
+    <div class="wrap split">
+      <div>
+        <span class="label">Confiança</span>
+        <h2 id="h-sec" style="margin:.6rem 0 1.2rem">Só arranha<br><span class="g">onde você manda</span></h2>
+        <p class="lead">Conflitos resolvidos bloco a bloco, stage por hunk e um Monitor que mostra cada comando <code>git</code> executado, pronto para colar no terminal.</p>
+      </div>
+      <ul class="checks">
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M5 12l4 4 10-10"/></svg><div><b>Git sem shell</b><span>Comandos via <code>execFile</code>, argumentos validados com zod e <code>--end-of-options</code>: uma ref começando com <code>-</code> nunca vira opção.</span></div></li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M5 12l4 4 10-10"/></svg><div><b>Interface isolada</b><span><code>contextIsolation</code>, <code>sandbox</code> e CSP restritiva. A interface não escolhe diretório nem envia patches.</span></div></li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M5 12l4 4 10-10"/></svg><div><b>Segredos trancados</b><span>Tokens e chaves só criptografados (DPAPI), nunca chegam à interface. Suas credenciais Git ficam com o Git Credential Manager.</span></div></li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M5 12l4 4 10-10"/></svg><div><b>IA só se você quiser</b><span>Desligada por padrão, com a sua própria chave, sem telemetria. A resposta nunca é aplicada sozinha.</span></div></li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- INSTALAÇÃO -->
+  <section aria-labelledby="h-inst" style="padding-top:0">
+    <div class="wrap">
+      <div class="sec-head">
+        <h2 id="h-inst">Solto em <span class="g">3 passos</span></h2>
+        <p>Instalador NSIS para Windows x64. Ele avisa quando sai versão nova e só baixa quando você pedir.</p>
+      </div>
+      <ol class="steps">
+        <li class="card"><h3>Baixe o instalador</h3><p><code>GitMonster-Setup-0.1.6.exe</code> no release mais recente do GitHub.</p></li>
+        <li class="card"><h3>Passe pelo SmartScreen</h3><p>O instalador ainda não é assinado. Na primeira vez: "Mais informações" → "Executar assim mesmo".</p></li>
+        <li class="card"><h3>Abra seu repositório</h3><p>Com o <code>git</code> no PATH, abra uma pasta, clone por URL ou rode <code>git init</code>. Várias abas, sessão restaurada.</p></li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- CTA FINAL -->
+  <section class="final" aria-labelledby="h-final" style="padding-top:0">
+    <div class="wrap">
+      <div class="card">
+        <div class="mark" role="img" aria-label="Logo do GitMonster"></div>
+        <h2 id="h-final">Liberte <span class="g">seus commits</span></h2>
+        <p class="lead">Grátis, local e rápido. Seu histórico Git inteiro à vista em menos de um minuto.</p>
+        <a class="btn" href="https://github.com/carlosbrito/gitmonster-releases/releases/latest">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 20h16"/></svg>
+          Baixar grátis para Windows
+        </a>
+        <p class="fine">Versão 0.1.6 · Windows x64</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>GitMonster · cliente Git desktop gratuito para Windows</span>
+    <a href="https://github.com/carlosbrito/gitmonster-releases/releases/latest">Releases no GitHub</a>
+  </div>
+</footer>
+</body>
+</html>

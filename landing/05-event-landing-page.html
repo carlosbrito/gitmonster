@@ -1,0 +1,494 @@
+<!-- Versão baseada na skill: event-landing-page (https://skillselion.com/skills/samber/dev-event-organizer-skills/event-landing-page) — regras aplicadas: evento online e gratuito "GitMonster 0.1.6 — demo ao vivo"; CTA principal condicionado a datas por máquina de estados em JS (antes = "Quero ser avisado", durante = "Assistir ao vivo", depois = "Ver gravação" + baixar), lendo CONFIG.inicio no topo do script (teste com ?estado=antes|durante|depois); evento grátis lidera com sinais de conteúdo (agenda, o que será mostrado, duração, formato); JSON-LD schema.org Event (nome, datas, OnlineEventAttendanceMode, VirtualLocation, organizer, gratuito) sincronizado com CONFIG; WCAG 2.2 AA (contraste ≥4.5:1, foco visível, skip link, alvos ≥24px, aria-live na troca de estado, prefers-reduced-motion); data/hora/links como placeholders marcados [DATA], [HORA], [LINK_…]. -->
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GitMonster 0.1.6 — demo ao vivo (online e gratuito)</title>
+<meta name="description" content="Demo ao vivo, online e gratuita do GitMonster 0.1.6: grafo de commits, merge por arrastar, editor de conflitos, desfazer pelo reflog e IA com a sua chave.">
+<link rel="icon" href="assets/logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;800&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
+
+<!-- JSON-LD: valores iniciais = CONFIG do script (o script reescreve este bloco com a data configurada). PLACEHOLDER: startDate/endDate e url da transmissão. -->
+<script type="application/ld+json" id="event-jsonld">
+{
+  "@context": "https://schema.org",
+  "@type": "Event",
+  "name": "GitMonster 0.1.6 — demo ao vivo",
+  "description": "Demonstração ao vivo, online e gratuita do GitMonster 0.1.6, cliente Git desktop para Windows com grafo de commits.",
+  "startDate": "2026-12-10T19:00:00-03:00",
+  "endDate": "2026-12-10T20:00:00-03:00",
+  "eventStatus": "https://schema.org/EventScheduled",
+  "eventAttendanceMode": "https://schema.org/OnlineEventAttendanceMode",
+  "location": { "@type": "VirtualLocation", "url": "https://github.com/carlosbrito/gitmonster-releases/releases/latest" },
+  "image": ["assets/logo.png"],
+  "isAccessibleForFree": true,
+  "inLanguage": "pt-BR",
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "BRL", "availability": "https://schema.org/InStock", "url": "https://github.com/carlosbrito/gitmonster-releases/releases/latest" },
+  "organizer": { "@type": "Organization", "name": "GitMonster", "url": "https://github.com/carlosbrito/gitmonster-releases" }
+}
+</script>
+
+<style>
+  :root {
+    --bg: #0A0E1C; --bg-2: #111733; --card: #151C3B; --line: #2A3466;
+    --text: #EEF1F8; --muted: #A9B2CC; --lime: #80FF2F; --lime-ink: #071000;
+    --live: #D13438; --live-ink: #FFFFFF; --violet: #9B8CFF;
+    --r: 18px; --max: 1120px;
+    --f-head: "Sora", system-ui, sans-serif; --f-mono: "IBM Plex Mono", Consolas, monospace;
+    color-scheme: dark;
+  }
+  *, *::before, *::after { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 400 1.0625rem/1.65 var(--f-head); overflow-x: hidden; }
+  img, svg { max-width: 100%; display: block; }
+  a { color: var(--lime); text-underline-offset: 3px; }
+  :focus-visible { outline: 3px solid var(--lime); outline-offset: 3px; border-radius: 8px; box-shadow: 0 0 0 6px rgba(10,14,28,.9); }
+  .wrap { width: min(100% - 32px, var(--max)); margin-inline: auto; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+  .skip { position: absolute; left: 16px; top: -100px; z-index: 100; background: var(--lime); color: var(--lime-ink); padding: 12px 18px; border-radius: 10px; font-weight: 800; text-decoration: none; }
+  .skip:focus { top: 16px; }
+
+  h1, h2, h3 { line-height: 1.12; letter-spacing: -.02em; margin: 0; }
+  h1 { font-size: clamp(2.3rem, 5.6vw, 4.4rem); font-weight: 800; }
+  h2 { font-size: clamp(1.7rem, 3.4vw, 2.5rem); font-weight: 800; margin-bottom: 1rem; }
+  h3 { font-size: 1.15rem; font-weight: 600; }
+  p { margin: 0 0 1rem; }
+  code { font-family: var(--f-mono); font-size: .9em; background: var(--bg-2); padding: .1em .4em; border-radius: 6px; }
+  .mono { font-family: var(--f-mono); }
+
+  /* Placeholder visível */
+  .ph { font-family: var(--f-mono); background: #3A2A00; color: #FFD27A; border: 1px dashed #FFB224; border-radius: 6px; padding: .05em .45em; overflow-wrap: anywhere; }
+
+  /* Topo */
+  .top { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 76px; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 1.1rem; }
+  .mark { --s: 40px; width: var(--s); height: var(--s); border-radius: 10px; border: 1px solid var(--line); flex: none;
+    background: #050505 url("assets/logo.png") no-repeat; background-size: calc(var(--s) * 4.571) auto; background-position: calc(var(--s) * -1.0357) calc(var(--s) * -.75); }
+  .top nav a { color: var(--text); text-decoration: none; font-size: .95rem; display: inline-flex; align-items: center; min-height: 44px; padding: 0 10px; border-radius: 8px; }
+  .top nav a:hover { color: var(--lime); }
+
+  /* Status */
+  .status { display: inline-flex; align-items: center; gap: 10px; font: 600 .85rem/1 var(--f-mono); text-transform: uppercase; letter-spacing: .08em; padding: .55rem .9rem; border-radius: 999px; border: 1px solid var(--line); background: var(--bg-2); }
+  .status .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--violet); }
+  [data-estado="durante"] .status { background: var(--live); color: var(--live-ink); border-color: var(--live); }
+  [data-estado="durante"] .status .dot { background: #fff; animation: pulse 1.2s infinite; }
+  [data-estado="depois"] .status .dot { background: var(--lime); }
+  @keyframes pulse { 50% { opacity: .25; } }
+
+  /* Hero */
+  .hero { padding: 40px 0 72px; position: relative; }
+  .hero::before { content: ""; position: absolute; inset: 0; z-index: -1; background: radial-gradient(60% 60% at 80% 10%, rgba(155,140,255,.18), transparent 70%), radial-gradient(50% 50% at 10% 90%, rgba(128,255,47,.08), transparent 70%); }
+  .hero-grid { display: grid; grid-template-columns: 1.1fr .9fr; gap: 48px; align-items: center; }
+  .hero h1 { margin: 1.1rem 0 1rem; }
+  .hero h1 span { color: var(--lime); }
+  .hero .lead { font-size: 1.2rem; color: #D3D8E8; max-width: 34rem; }
+  .meta { display: flex; flex-wrap: wrap; gap: 10px 22px; list-style: none; padding: 0; margin: 1.4rem 0 1.6rem; }
+  .meta li { display: flex; align-items: center; gap: 8px; }
+  .meta svg { width: 20px; height: 20px; color: var(--violet); flex: none; }
+
+  .actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: .55rem; min-height: 56px; padding: 0 1.5rem; border-radius: 14px; font: 800 1.05rem/1 var(--f-head); text-decoration: none; border: 2px solid transparent; cursor: pointer; }
+  .btn svg { width: 20px; height: 20px; }
+  .btn-primary { background: var(--lime); color: var(--lime-ink); }
+  .btn-primary:hover { background: #A2FF66; }
+  [data-estado="durante"] .btn-primary { background: var(--live); color: var(--live-ink); }
+  [data-estado="durante"] .btn-primary:hover { background: #B42A2E; }
+  .btn-ghost { background: transparent; color: var(--text); border-color: var(--line); }
+  .btn-ghost:hover { border-color: var(--lime); color: var(--lime); }
+  .hint { font-size: .95rem; color: var(--muted); margin: .9rem 0 0; }
+
+  .countdown { display: flex; gap: 10px; margin-top: 1.4rem; padding: 0; list-style: none; }
+  .countdown li { min-width: 72px; padding: 10px 8px; text-align: center; background: var(--bg-2); border: 1px solid var(--line); border-radius: 12px; }
+  .countdown b { display: block; font: 600 1.6rem/1.1 var(--f-mono); }
+  .countdown span { font-size: .78rem; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+  [data-estado="durante"] .countdown, [data-estado="depois"] .countdown { display: none; }
+
+  .screen { background: var(--card); border: 1px solid var(--line); border-radius: var(--r); padding: 12px; box-shadow: 0 40px 80px -40px rgba(0,0,0,.8); position: relative; }
+  .screen .tagline { position: absolute; top: 22px; left: 22px; z-index: 2; font: 600 .75rem/1 var(--f-mono); letter-spacing: .08em; text-transform: uppercase; background: rgba(10,14,28,.85); padding: .45rem .6rem; border-radius: 6px; border: 1px solid var(--line); }
+  [data-estado="durante"] .screen .tagline { background: var(--live); border-color: var(--live); }
+
+  /* Sinais */
+  .signals { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; list-style: none; margin: 0; padding: 0; }
+  .signals li { background: var(--bg-2); border: 1px solid var(--line); border-radius: var(--r); padding: 20px; }
+  .signals b { display: block; font-size: 1.6rem; font-weight: 800; color: var(--lime); line-height: 1.1; margin-bottom: .25rem; }
+  .signals span { color: var(--muted); font-size: .95rem; }
+
+  section { padding: 72px 0; }
+  .eyebrow { display: block; font: 600 .8rem/1 var(--f-mono); color: var(--violet); text-transform: uppercase; letter-spacing: .12em; margin-bottom: .9rem; }
+  .intro { color: var(--muted); max-width: 40rem; margin-bottom: 2rem; }
+
+  /* Agenda */
+  .agenda { list-style: none; margin: 0; padding: 0; border-left: 2px solid var(--line); }
+  .agenda li { position: relative; display: grid; grid-template-columns: 110px 1fr; gap: 20px; padding: 0 0 26px 26px; }
+  .agenda li::before { content: ""; position: absolute; left: -8px; top: 6px; width: 14px; height: 14px; border-radius: 50%; background: var(--bg); border: 3px solid var(--lime); }
+  .agenda time { font: 600 .95rem/1.5 var(--f-mono); color: var(--lime); }
+  .agenda h3 { margin-bottom: .25rem; }
+  .agenda p { color: var(--muted); margin: 0; }
+
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--r); padding: 26px; }
+  .card ul { margin: .6rem 0 0; padding-left: 1.2rem; color: #D3D8E8; }
+  .card li { margin-bottom: .4rem; }
+
+  .host { display: flex; gap: 18px; align-items: center; }
+  .avatar { width: 72px; height: 72px; border-radius: 50%; border: 2px dashed #FFB224; display: grid; place-items: center; font: 600 .7rem var(--f-mono); color: #FFD27A; flex: none; text-align: center; }
+
+  .notify { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+  .notify .card h3 { margin-bottom: .5rem; }
+  .notify .card p { color: var(--muted); font-size: .97rem; }
+  .notify .btn { width: 100%; min-height: 48px; font-size: .98rem; }
+  .form-ph { border: 1.5px dashed #FFB224; background: rgba(255,178,36,.06); }
+
+  .faq details { border-bottom: 1px solid var(--line); }
+  .faq summary { cursor: pointer; min-height: 52px; display: flex; align-items: center; font-weight: 600; padding: 10px 0; }
+  .faq p { color: var(--muted); }
+
+  .final { text-align: center; }
+  .final .card { padding: clamp(36px, 6vw, 64px) 24px; background: radial-gradient(80% 100% at 50% 0%, rgba(155,140,255,.2), transparent 70%), var(--card); }
+  .final .actions { justify-content: center; }
+
+  footer { border-top: 1px solid var(--line); padding: 28px 0 40px; color: var(--muted); font-size: .95rem; }
+  footer .wrap { display: flex; flex-wrap: wrap; gap: 12px 24px; justify-content: space-between; }
+  .devbar { font: 400 .85rem var(--f-mono); color: var(--muted); }
+  .devbar a { display: inline-block; padding: 2px 6px; min-height: 24px; min-width: 24px; }
+
+  @media (max-width: 960px) {
+    .hero-grid { grid-template-columns: 1fr; }
+    .signals { grid-template-columns: 1fr 1fr; }
+    .notify { grid-template-columns: minmax(0, 1fr); }
+  }
+  @media (max-width: 640px) {
+    body { font-size: 1rem; }
+    .top nav { display: none; }
+    .btn { width: 100%; }
+    .grid2 { grid-template-columns: 1fr; }
+    .agenda li { grid-template-columns: 1fr; gap: 4px; }
+    .countdown li { min-width: 0; flex: 1; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    [data-estado="durante"] .status .dot { animation: none; }
+  }
+</style>
+</head>
+<body data-estado="antes">
+<a class="skip" href="#conteudo">Pular para o conteúdo</a>
+
+<header class="wrap top">
+  <span class="brand"><span class="mark" role="img" aria-label="Logo do GitMonster"></span>GitMonster</span>
+  <nav aria-label="Seções">
+    <a href="#agenda">Agenda</a><a href="#inscricao">Ser avisado</a><a href="#faq">FAQ</a>
+  </nav>
+</header>
+
+<main id="conteudo" tabindex="-1">
+  <!-- HERO -->
+  <section class="hero" aria-labelledby="h-evento">
+    <div class="wrap hero-grid">
+      <div>
+        <p class="status" role="status" aria-live="polite"><span class="dot" aria-hidden="true"></span><span id="status-text">Em breve · online e grátis</span></p>
+        <h1 id="h-evento">GitMonster 0.1.6 — <span>demo ao vivo</span></h1>
+        <p class="lead">Uma hora mostrando, num repositório de verdade, como enxergar o histórico, fazer merge com um arrasto, resolver conflitos e desfazer erros sem medo.</p>
+        <ul class="meta">
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span id="ev-data"><span class="ph">[DATA]</span></span></li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span id="ev-hora"><span class="ph">[HORA]</span> (horário de Brasília)</span></li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg>Online · 60 min · gratuito</li>
+        </ul>
+        <div class="actions">
+          <a class="btn btn-primary" id="cta-primary" href="#inscricao">Quero ser avisado</a>
+          <a class="btn btn-ghost" id="cta-secondary" href="#agenda">Ver a agenda</a>
+        </div>
+        <p class="hint" id="cta-hint">Sem cadastro obrigatório: adicione à sua agenda ou siga os releases no GitHub.</p>
+        <ul class="countdown" id="countdown" aria-label="Contagem regressiva para o início">
+          <li><b id="cd-d">--</b><span>dias</span></li>
+          <li><b id="cd-h">--</b><span>horas</span></li>
+          <li><b id="cd-m">--</b><span>min</span></li>
+          <li><b id="cd-s">--</b><span>seg</span></li>
+        </ul>
+      </div>
+
+      <div class="screen">
+        <span class="tagline" id="screen-tag">Prévia do que você vai ver</span>
+        <svg viewBox="0 0 440 300" role="img" aria-label="Prévia da demonstração: tela do GitMonster com grafo de commits, etiquetas de branch e uma branch sendo arrastada sobre a main para merge.">
+          <rect width="440" height="300" rx="10" fill="#0B0F20"/>
+          <g font-family="IBM Plex Mono, monospace" font-size="9" fill="#A9B2CC" letter-spacing="1"><text x="16" y="52">BRANCH/TAG</text><text x="128" y="52">GRAPH</text><text x="200" y="52">COMMIT MESSAGE</text></g>
+          <line x1="0" y1="60" x2="440" y2="60" stroke="#2A3466"/>
+          <g fill="none" stroke-width="2.5" stroke-linecap="round">
+            <path d="M146 76 V290" stroke="#80FF2F"/>
+            <path d="M146 104 C146 118 168 118 168 132 V214 C168 228 146 228 146 242" stroke="#9B8CFF"/>
+            <path d="M168 160 C168 172 188 172 188 184 V190 C188 200 168 200 168 212" stroke="#2EE6FF"/>
+          </g>
+          <g font-family="Sora, sans-serif" font-size="11" fill="#EEF1F8">
+            <circle cx="146" cy="76" r="5" fill="#0B0F20" stroke="#80FF2F" stroke-width="2" stroke-dasharray="3 2"/><text x="200" y="80" fill="#A9B2CC" font-style="italic">// WIP</text>
+            <rect x="12" y="94" width="58" height="20" rx="10" fill="rgba(128,255,47,.15)" stroke="#80FF2F"/><text x="24" y="108" font-size="10">main</text>
+            <circle cx="146" cy="104" r="9" fill="none" stroke="#80FF2F" stroke-width="2"/><circle cx="146" cy="104" r="5" fill="#80FF2F"/>
+            <text x="200" y="108" font-weight="600">Merge feature/conflitos</text>
+            <circle cx="168" cy="132" r="5" fill="#9B8CFF"/><text x="200" y="136">Seção de conflitos com contagem</text>
+            <circle cx="168" cy="160" r="5" fill="#9B8CFF"/><text x="200" y="164">Guia no editor</text>
+            <circle cx="188" cy="186" r="5" fill="#2EE6FF"/><text x="200" y="190">Bloco: nosso, deles, ambos</text>
+            <circle cx="168" cy="212" r="5" fill="#9B8CFF"/><text x="200" y="216">Faixa de conflitos visível</text>
+            <rect x="12" y="232" width="52" height="20" rx="5" fill="rgba(255,178,36,.15)" stroke="#FFB224"/><text x="22" y="246" font-size="10" fill="#FFD27A">v0.1.5</text>
+            <circle cx="146" cy="242" r="5" fill="#80FF2F"/><text x="200" y="246">chore: versão 0.1.5</text>
+            <circle cx="146" cy="272" r="5" fill="#80FF2F"/><text x="200" y="276">Desfazer pelo reflog</text>
+          </g>
+          <!-- etiqueta sendo arrastada -->
+          <g transform="translate(40 140) rotate(-6)">
+            <rect width="112" height="24" rx="12" fill="#9B8CFF"/>
+            <text x="12" y="16" font-family="Sora, sans-serif" font-size="10.5" font-weight="600" fill="#0A0E1C">feature/conflitos</text>
+          </g>
+          <path d="M98 172 C 100 150, 110 128, 134 112" fill="none" stroke="#9B8CFF" stroke-width="1.5" stroke-dasharray="4 4"/>
+          <g transform="translate(84 176)"><rect width="110" height="44" rx="8" fill="#151C3B" stroke="#2A3466"/><text x="12" y="18" font-family="Sora" font-size="10" fill="#EEF1F8">Merge em main</text><text x="12" y="34" font-family="Sora" font-size="10" fill="#A9B2CC">Rebase em main</text></g>
+        </svg>
+      </div>
+    </div>
+  </section>
+
+  <!-- SINAIS DE CONTEÚDO -->
+  <section aria-labelledby="h-sinais" style="padding-top:0">
+    <div class="wrap">
+      <h2 id="h-sinais" class="sr-only">O evento em números</h2>
+      <ul class="signals">
+        <li><b>60 min</b><span>de demonstração prática, sem slides de marketing</span></li>
+        <li><b>7 blocos</b><span>do grafo à IA, cada um num repositório real</span></li>
+        <li><b>R$ 0</b><span>online, gratuito, sem cadastro obrigatório</span></li>
+        <li><b>Ao vivo</b><span>perguntas respondidas no fim, com gravação depois</span></li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- AGENDA -->
+  <section id="agenda" aria-labelledby="h-agenda" style="padding-top:0">
+    <div class="wrap">
+      <span class="eyebrow">Agenda</span>
+      <h2 id="h-agenda">O que será mostrado</h2>
+      <p class="intro">Horários relativos ao início (<span class="ph">[HORA]</span>). Tudo o que aparece já está na versão 0.1.6.</p>
+      <ol class="agenda">
+        <li><time>+00:00</time><div><h3>Abertura e instalação</h3><p>Do <code>GitMonster-Setup-0.1.6.exe</code> ao primeiro repositório aberto, incluindo o aviso do SmartScreen.</p></div></li>
+        <li><time>+00:05</time><div><h3>O grafo em 3 colunas</h3><p>BRANCH/TAG, GRAPH e COMMIT MESSAGE. Etiquetas locais e remotas, anel no HEAD e as pistas de 50 mil commits em ~40 ms.</p></div></li>
+        <li><time>+00:15</time><div><h3>Merge e rebase por arrastar</h3><p>Arrastar uma branch sobre outra, rebase interativo (reordenar, squash, fixup, drop), cherry-pick e stash.</p></div></li>
+        <li><time>+00:25</time><div><h3>Conflitos sem sofrimento <span class="mono" style="color:var(--lime);font-size:.8rem">NOVO NA 0.1.6</span></h3><p>Seção própria com contagem, faixa visível e guia no editor. Bloco a bloco: nosso, deles, ambos ou à mão.</p></div></li>
+        <li><time>+00:35</time><div><h3>Desfazer, Monitor e segurança</h3><p>Desfazer pelo reflog, os comandos <code>git</code> exibidos no Monitor e por que nada passa por shell.</p></div></li>
+        <li><time>+00:42</time><div><h3>GitHub e IA com a sua chave</h3><p>Pull Requests com token pessoal; mensagem de commit e resolução de conflito com IA opcional, desligada por padrão.</p></div></li>
+        <li><time>+00:50</time><div><h3>Perguntas ao vivo</h3><p>Dúvidas do chat respondidas na hora.</p></div></li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- PARA QUEM / APRESENTAÇÃO -->
+  <section aria-labelledby="h-quem" style="padding-top:0">
+    <div class="wrap grid2">
+      <div class="card">
+        <h2 id="h-quem" style="font-size:1.5rem">Para quem é</h2>
+        <ul>
+          <li>Devs no Windows que querem uma GUI Git rápida</li>
+          <li>Quem usa terminal, mas quer ver o histórico</li>
+          <li>Times que resolvem muito conflito de merge</li>
+          <li>Quem tem medo de <code>reset</code> e force push</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h2 style="font-size:1.5rem">Apresentação</h2>
+        <div class="host" style="margin-top:.6rem">
+          <div class="avatar" aria-hidden="true">[FOTO]</div>
+          <div><p style="margin:0;font-weight:600"><span class="ph">[APRESENTADOR]</span></p><p style="margin:.2rem 0 0;color:var(--muted)">Desenvolvimento do GitMonster</p></div>
+        </div>
+        <p style="margin:1rem 0 0;color:var(--muted)">Transmissão em <span class="ph">[PLATAFORMA]</span>. O link aparece nesta página quando a demo começar.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- SER AVISADO -->
+  <section id="inscricao" aria-labelledby="h-insc" style="padding-top:0">
+    <div class="wrap">
+      <span class="eyebrow">Ser avisado</span>
+      <h2 id="h-insc">Não perca o início</h2>
+      <p class="intro">Escolha como prefere lembrar. Nenhuma das opções exige conta nova.</p>
+      <div class="notify">
+        <div class="card">
+          <h3>Adicionar à agenda</h3>
+          <p>Baixa um arquivo <code>.ics</code> com data, hora e link desta página. Funciona no Outlook, Google Agenda e Calendário do Windows.</p>
+          <button class="btn btn-primary" type="button" id="ics-btn">Baixar convite .ics</button>
+        </div>
+        <div class="card">
+          <h3>Seguir os releases</h3>
+          <p>No GitHub, clique em "Watch" → "Custom" → "Releases" para saber quando a 0.1.6 e as próximas saírem.</p>
+          <a class="btn btn-ghost" href="https://github.com/carlosbrito/gitmonster-releases">Abrir no GitHub</a>
+        </div>
+        <div class="card form-ph">
+          <h3>Lembrete por e-mail</h3>
+          <p><span class="ph">[INTEGRAR FORMULÁRIO DE INSCRIÇÃO]</span> Espaço reservado para o serviço de inscrição. Ainda não coleta e-mails.</p>
+          <a class="btn btn-ghost" href="#inscricao" aria-disabled="true" onclick="return false">Em breve</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section id="faq" aria-labelledby="h-faq" style="padding-top:0">
+    <div class="wrap faq">
+      <span class="eyebrow">FAQ</span>
+      <h2 id="h-faq">Perguntas rápidas</h2>
+      <details><summary>Preciso instalar algo para assistir?</summary><p>Não. Basta o navegador. Para acompanhar no seu PC, instale o GitMonster (Windows x64) e tenha o <code>git</code> no PATH.</p></details>
+      <details><summary>Vai ter gravação?</summary><p>Sim. Depois do evento, o botão desta página muda para "Ver gravação".</p></details>
+      <details><summary>Quanto custa?</summary><p>Nada. O evento e o GitMonster são gratuitos.</p></details>
+      <details><summary>O instalador é seguro? O Windows mostrou um aviso.</summary><p>O instalador ainda não é assinado, por isso o SmartScreen avisa na primeira vez. Clique em "Mais informações" → "Executar assim mesmo". O app usa Git via <code>execFile</code>, sem shell, e guarda tokens só criptografados (DPAPI).</p></details>
+    </div>
+  </section>
+
+  <!-- CTA FINAL -->
+  <section class="final" aria-labelledby="h-final" style="padding-top:0">
+    <div class="wrap">
+      <div class="card">
+        <h2 id="h-final">Até lá, já dá para testar</h2>
+        <p style="color:var(--muted);max-width:34rem;margin:0 auto 1.6rem">Instale a 0.1.6 antes da demo e acompanhe com o seu próprio repositório.</p>
+        <div class="actions">
+          <a class="btn btn-primary" id="cta-final" href="#inscricao">Quero ser avisado</a>
+          <a class="btn btn-ghost" href="https://github.com/carlosbrito/gitmonster-releases/releases/latest">Baixar o GitMonster 0.1.6</a>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>GitMonster · cliente Git gratuito para Windows x64</span>
+    <span class="devbar">Pré-visualizar estado: <a href="?estado=antes">antes</a> · <a href="?estado=durante">durante</a> · <a href="?estado=depois">depois</a> · <a href="?">automático</a></span>
+  </div>
+</footer>
+
+<script>
+/* ================================================================
+   CONFIGURAÇÃO DO EVENTO — edite aqui.
+   PLACEHOLDER: troque "inicio" pela data/hora real e marque dataConfirmada: true
+   para que [DATA]/[HORA] sejam substituídos na página.
+   ================================================================ */
+var CONFIG = {
+  inicio: '2026-12-10T19:00:00-03:00',   // [DATA]T[HORA] — PLACEHOLDER (ISO 8601 com fuso)
+  duracaoMin: 60,
+  dataConfirmada: false,                 // false = exibe [DATA] e [HORA] na página
+  fuso: 'America/Sao_Paulo',
+  linkAoVivo: '[LINK_DA_TRANSMISSAO]',   // PLACEHOLDER
+  linkGravacao: '[LINK_DA_GRAVACAO]',    // PLACEHOLDER
+  linkInscricao: '#inscricao',
+  linkDownload: 'https://github.com/carlosbrito/gitmonster-releases/releases/latest',
+  nome: 'GitMonster 0.1.6 — demo ao vivo'
+};
+
+(function () {
+  var inicio = new Date(CONFIG.inicio);
+  var fim = new Date(inicio.getTime() + CONFIG.duracaoMin * 60000);
+  var forced = new URLSearchParams(location.search).get('estado');
+  var $ = function (id) { return document.getElementById(id); };
+  var isPh = function (u) { return !u || u.charAt(0) === '['; };
+  var ARROW = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>';
+  var PLAY = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"/></svg>';
+
+  /* Máquina de estados: antes -> durante -> depois */
+  var ESTADOS = {
+    antes: {
+      status: 'Em breve · online e grátis',
+      tag: 'Prévia do que você vai ver',
+      primary: { text: 'Quero ser avisado', href: CONFIG.linkInscricao, icon: ARROW },
+      secondary: { text: 'Ver a agenda', href: '#agenda' },
+      hint: 'Sem cadastro obrigatório: adicione à sua agenda ou siga os releases no GitHub.',
+      final: { text: 'Quero ser avisado', href: CONFIG.linkInscricao }
+    },
+    durante: {
+      status: 'Ao vivo agora',
+      tag: 'Ao vivo',
+      primary: { text: 'Assistir ao vivo', href: isPh(CONFIG.linkAoVivo) ? '#' : CONFIG.linkAoVivo, icon: PLAY, ph: isPh(CONFIG.linkAoVivo) && CONFIG.linkAoVivo },
+      secondary: { text: 'Baixar o GitMonster 0.1.6', href: CONFIG.linkDownload },
+      hint: 'A demo está acontecendo. Entre a qualquer momento: as perguntas ficam para o fim.',
+      final: { text: 'Assistir ao vivo', href: isPh(CONFIG.linkAoVivo) ? '#' : CONFIG.linkAoVivo }
+    },
+    depois: {
+      status: 'Encerrado · gravação disponível',
+      tag: 'Gravação',
+      primary: { text: 'Ver gravação', href: isPh(CONFIG.linkGravacao) ? '#' : CONFIG.linkGravacao, icon: PLAY, ph: isPh(CONFIG.linkGravacao) && CONFIG.linkGravacao },
+      secondary: { text: 'Baixar o GitMonster 0.1.6', href: CONFIG.linkDownload },
+      hint: 'Perdeu a transmissão? Assista à gravação e instale a versão mostrada na demo.',
+      final: { text: 'Ver gravação', href: isPh(CONFIG.linkGravacao) ? '#' : CONFIG.linkGravacao }
+    }
+  };
+
+  function estadoAtual(agora) {
+    if (forced && ESTADOS[forced]) return forced;
+    if (agora < inicio) return 'antes';
+    if (agora < fim) return 'durante';
+    return 'depois';
+  }
+
+  var ultimo = null;
+  function render() {
+    var agora = new Date();
+    var e = estadoAtual(agora);
+    if (e !== ultimo) {
+      var s = ESTADOS[e];
+      document.body.setAttribute('data-estado', e);
+      $('status-text').textContent = s.status;
+      $('screen-tag').textContent = s.tag;
+      var p = $('cta-primary');
+      p.innerHTML = s.primary.icon + '<span>' + s.primary.text + '</span>';
+      p.href = s.primary.href;
+      if (s.primary.ph) p.title = 'Link ainda não definido: ' + s.primary.ph; else p.removeAttribute('title');
+      var sec = $('cta-secondary');
+      sec.textContent = s.secondary.text; sec.href = s.secondary.href;
+      $('cta-hint').innerHTML = s.hint + (s.primary.ph ? ' <span class="ph">' + s.primary.ph + '</span>' : '');
+      var f = $('cta-final');
+      f.textContent = s.final.text; f.href = s.final.href;
+      ultimo = e;
+    }
+    if (e === 'antes') {
+      var d = Math.max(0, inicio - agora) / 1000;
+      $('cd-d').textContent = Math.floor(d / 86400);
+      $('cd-h').textContent = String(Math.floor(d % 86400 / 3600)).padStart(2, '0');
+      $('cd-m').textContent = String(Math.floor(d % 3600 / 60)).padStart(2, '0');
+      $('cd-s').textContent = String(Math.floor(d % 60)).padStart(2, '0');
+    }
+  }
+
+  /* Data/hora exibidas: placeholders até dataConfirmada = true */
+  if (CONFIG.dataConfirmada) {
+    var fd = new Intl.DateTimeFormat('pt-BR', { timeZone: CONFIG.fuso, weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+    var fh = new Intl.DateTimeFormat('pt-BR', { timeZone: CONFIG.fuso, hour: '2-digit', minute: '2-digit' });
+    $('ev-data').textContent = fd.format(inicio);
+    $('ev-hora').textContent = fh.format(inicio) + ' às ' + fh.format(fim) + ' (horário de Brasília)';
+  }
+
+  /* JSON-LD sincronizado com CONFIG */
+  try {
+    var ld = JSON.parse($('event-jsonld').textContent);
+    ld.name = CONFIG.nome;
+    ld.startDate = CONFIG.inicio;
+    ld.endDate = new Date(fim).toISOString();
+    if (!isPh(CONFIG.linkAoVivo)) ld.location.url = CONFIG.linkAoVivo;
+    $('event-jsonld').textContent = JSON.stringify(ld, null, 2);
+  } catch (err) { /* mantém o bloco estático */ }
+
+  /* Convite .ics */
+  function icsDate(dt) { return dt.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, ''); }
+  $('ics-btn').addEventListener('click', function () {
+    var url = location.protocol === 'file:' ? CONFIG.linkDownload : location.href.split('?')[0];
+    var ics = [
+      'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//GitMonster//Demo ao vivo//PT-BR', 'BEGIN:VEVENT',
+      'UID:gitmonster-0.1.6-demo@gitmonster', 'DTSTAMP:' + icsDate(new Date()),
+      'DTSTART:' + icsDate(inicio), 'DTEND:' + icsDate(fim),
+      'SUMMARY:' + CONFIG.nome, 'DESCRIPTION:Demo online e gratuita do GitMonster 0.1.6. Link: ' + url,
+      'URL:' + url, 'LOCATION:Online', 'END:VEVENT', 'END:VCALENDAR'
+    ].join('\r\n');
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([ics], { type: 'text/calendar' }));
+    a.download = 'gitmonster-0.1.6-demo.ics';
+    document.body.appendChild(a); a.click(); a.remove();
+  });
+
+  render();
+  setInterval(render, 1000);
+})();
+</script>
+</body>
+</html>

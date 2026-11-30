@@ -1,0 +1,268 @@
+<!-- Versão baseada na skill: landing-page-conversion-audit (https://skillselion.com/skills/autonnel/autonnel-skills/landing-page-conversion-audit) — regras aplicadas: message match com o anúncio "Cliente Git com grafo para Windows, grátis" (headline repete as 3 promessas: grafo, Windows, grátis); oferta + CTA acima da dobra em 375px; atrito mínimo (download direto, sem formulário, sem cadastro); confiança no ponto de ação (aviso do SmartScreen explicado e requisitos ao lado do botão); caminho pós-clique claro (3 passos após baixar); medição via atributos data-event + window.dataLayer; sem números sociais inventados. -->
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GitMonster — cliente Git com grafo para Windows, grátis</title>
+<meta name="description" content="GitMonster: cliente Git desktop para Windows x64 com grafo de commits. Gratuito. Baixe o instalador direto, sem cadastro.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#f6f3ea; --paper:#fffdf7; --ink:#1d2a1f; --muted:#56624f; --line:#dcd6c4;
+    --accent:#2f6b2a; --accent-ink:#ffffff; --lime:#b7e05a; --warn:#fff3c4; --warn-line:#e2c45a;
+    --l1:#2f6b2a; --l2:#d9622b; --l3:#3a6fd8; --l4:#a54fc4;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{background:var(--bg);color:var(--ink);font-family:"Space Grotesk",system-ui,sans-serif;line-height:1.55;font-size:17px;overflow-x:hidden}
+  code,.mono{font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:.88em}
+  a{color:var(--accent)}
+  .wrap{max-width:1120px;margin:0 auto;padding:0 20px}
+  header.top{display:flex;align-items:center;justify-content:space-between;padding:14px 0}
+  .brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:1.1rem;text-decoration:none;color:var(--ink)}
+  .brand img{width:36px;height:36px;border-radius:8px}
+  .top .ver{font-family:"IBM Plex Mono",monospace;font-size:.8rem;color:var(--muted);border:1px solid var(--line);padding:3px 8px;border-radius:99px}
+
+  .hero{display:grid;grid-template-columns:1.05fr 1fr;gap:40px;align-items:center;padding:18px 0 48px}
+  .kicker{display:inline-block;background:var(--lime);color:#1d2a1f;font-weight:700;font-size:.8rem;letter-spacing:.04em;text-transform:uppercase;padding:4px 10px;border-radius:4px}
+  h1{font-size:clamp(1.9rem,5.2vw,3.3rem);line-height:1.06;margin:12px 0 14px;letter-spacing:-.02em}
+  h1 em{font-style:normal;background:linear-gradient(transparent 62%,var(--lime) 62%)}
+  .lead{color:var(--muted);font-size:1.08rem;margin:0 0 22px;max-width:34em}
+  .cta-box{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:18px;box-shadow:0 6px 0 var(--line)}
+  .btn{display:flex;align-items:center;justify-content:center;gap:10px;background:var(--accent);color:var(--accent-ink);text-decoration:none;font-weight:700;font-size:1.08rem;padding:15px 22px;border-radius:10px;min-height:52px;transition:transform .15s}
+  .btn:hover{transform:translateY(-2px)}
+  .btn:focus-visible{outline:3px solid var(--l2);outline-offset:3px}
+  .btn svg{flex:none}
+  .facts{display:flex;flex-wrap:wrap;gap:6px 16px;margin:12px 0 0;padding:0;list-style:none;font-size:.88rem;color:var(--muted)}
+  .facts li::before{content:"✓ ";color:var(--accent);font-weight:700}
+  .smart{margin-top:12px;font-size:.86rem;background:var(--warn);border:1px solid var(--warn-line);border-radius:8px;padding:9px 12px}
+  .smart a{font-weight:600}
+
+  .shot{background:#151a16;border-radius:14px;padding:10px;box-shadow:0 18px 40px -18px rgba(0,0,0,.45)}
+  .shot .bar{display:flex;gap:6px;padding:4px 6px 10px}
+  .shot .bar i{width:10px;height:10px;border-radius:50%;background:#3b443c}
+  .shot svg{display:block;width:100%;height:auto}
+
+  section{padding:56px 0;border-top:1px solid var(--line)}
+  h2{font-size:clamp(1.5rem,3.4vw,2.2rem);margin:0 0 10px;letter-spacing:-.01em}
+  .sub{color:var(--muted);margin:0 0 28px;max-width:40em}
+
+  .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;counter-reset:s;padding:0;margin:0;list-style:none}
+  .steps li{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:20px;position:relative}
+  .steps li::before{counter-increment:s;content:counter(s);display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--ink);color:var(--lime);font-weight:700;margin-bottom:10px}
+  .steps h3{margin:0 0 6px;font-size:1.1rem}
+  .steps p{margin:0;color:var(--muted);font-size:.95rem}
+
+  .feat{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+  .feat article{padding:18px;border-left:4px solid var(--l1);background:var(--paper);border-radius:0 10px 10px 0}
+  .feat article:nth-child(3n+2){border-color:var(--l2)} .feat article:nth-child(3n){border-color:var(--l3)}
+  .feat h3{margin:0 0 6px;font-size:1.05rem}
+  .feat p{margin:0;color:var(--muted);font-size:.94rem}
+
+  .trust{display:grid;grid-template-columns:1fr 1fr;gap:28px;align-items:start}
+  .win{background:#fff;border:1px solid #c9d3e6;border-radius:6px;overflow:hidden;font-family:"Segoe UI",system-ui,sans-serif}
+  .win .tb{background:#1f5fb4;color:#fff;padding:12px 16px;font-size:1.1rem}
+  .win .bd{padding:14px 16px;font-size:.9rem;color:#222}
+  .win .bd .lnk{color:#1f5fb4;text-decoration:underline}
+  .win .ft{display:flex;justify-content:flex-end;gap:8px;padding:10px 16px;background:#f2f2f2}
+  .win .ft span{border:1px solid #999;padding:5px 12px;font-size:.85rem;background:#fff}
+  .win .ft span.hl{border:2px solid var(--l2)}
+  .checklist{margin:0;padding:0;list-style:none}
+  .checklist li{padding:10px 0;border-bottom:1px dashed var(--line)}
+  .checklist strong{display:block}
+  .checklist span{color:var(--muted);font-size:.94rem}
+
+  .final{text-align:center}
+  .final .cta-box{max-width:520px;margin:0 auto}
+  footer{padding:28px 0 40px;color:var(--muted);font-size:.85rem;border-top:1px solid var(--line)}
+  footer .wrap{display:flex;flex-wrap:wrap;gap:8px 20px;justify-content:space-between}
+
+  /* barra fixa de CTA só no mobile, aparece depois da dobra */
+  .sticky{position:fixed;left:0;right:0;bottom:0;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:rgba(246,243,234,.96);border-top:1px solid var(--line);display:none;z-index:20}
+  .sticky.show{display:block}
+
+  @media (max-width:900px){
+    .hero{grid-template-columns:1fr;gap:26px}
+    .feat{grid-template-columns:1fr 1fr}
+    .trust{grid-template-columns:1fr}
+  }
+  @media (max-width:640px){
+    body{font-size:16px}
+    .hero{padding-top:6px}
+    .lead{font-size:1rem;margin-bottom:16px}
+    .steps,.feat{grid-template-columns:1fr}
+    section{padding:44px 0}
+  }
+  @media (min-width:641px){ .sticky{display:none !important} }
+  @media (prefers-reduced-motion:reduce){ *{transition:none !important;animation:none !important} }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="#"><img src="assets/logo.png" alt="" width="36" height="36">GitMonster</a>
+    <span class="ver">v0.1.6 · Windows x64</span>
+  </header>
+
+  <main>
+  <div class="hero">
+    <div>
+      <span class="kicker">Grátis · Windows</span>
+      <h1>Cliente Git com <em>grafo</em> para Windows, grátis.</h1>
+      <p class="lead">Veja branches, merges e tags num grafo colorido, faça stage por hunk e resolva conflitos bloco a bloco. Sem conta, sem cadastro: baixe o instalador e abra seu repositório.</p>
+
+      <div class="cta-box" id="baixar">
+        <a class="btn" href="https://github.com/carlosbrito/gitmonster-releases/releases/latest" data-event="download_click" data-location="hero">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 20h16"/></svg>
+          Baixar grátis para Windows
+        </a>
+        <ul class="facts">
+          <li>Instalador .exe (v0.1.6)</li>
+          <li>Windows x64</li>
+          <li>Requer Git no PATH</li>
+        </ul>
+        <p class="smart"><strong>Aviso do Windows?</strong> O instalador ainda não é assinado. Clique em <em>Mais informações → Executar assim mesmo</em>. <a href="#seguranca" data-event="smartscreen_help_click">Por que isso aparece</a></p>
+      </div>
+    </div>
+
+    <figure class="shot" style="margin:0" aria-label="Ilustração do grafo de commits do GitMonster">
+      <div class="bar"><i></i><i></i><i></i></div>
+      <svg viewBox="0 0 520 330" role="img" aria-labelledby="gt">
+        <title id="gt">Grafo com três colunas: etiquetas de branch, pistas coloridas e mensagens de commit</title>
+        <g font-family="IBM Plex Mono, monospace" font-size="10" fill="#8c9a8d">
+          <text x="10" y="14">BRANCH/TAG</text><text x="132" y="14">GRAPH</text><text x="230" y="14">COMMIT MESSAGE</text>
+        </g>
+        <line x1="0" y1="22" x2="520" y2="22" stroke="#2a332b"/>
+        <!-- pistas -->
+        <g fill="none" stroke-width="3" stroke-linecap="round">
+          <path d="M150 42 V310" stroke="#7cc56b"/>
+          <path d="M150 122 C150 140 172 140 172 158 V238 C172 256 150 256 150 274" stroke="#e8834f"/>
+          <path d="M150 82 C150 96 194 96 194 112 V196 C194 212 172 212 172 222" stroke="#6f9bf0"/>
+        </g>
+        <!-- linha WIP -->
+        <g>
+          <circle cx="150" cy="42" r="6" fill="none" stroke="#7cc56b" stroke-width="2" stroke-dasharray="3 2"/>
+          <text x="230" y="46" font-family="IBM Plex Mono, monospace" font-size="12" fill="#9aa69b">// WIP</text>
+        </g>
+        <!-- nós -->
+        <g>
+          <circle cx="150" cy="82" r="7" fill="#7cc56b"/><circle cx="150" cy="82" r="11" fill="none" stroke="#fff" stroke-width="2"/>
+          <circle cx="150" cy="122" r="6" fill="#7cc56b"/>
+          <circle cx="194" cy="150" r="6" fill="#6f9bf0"/>
+          <circle cx="172" cy="182" r="6" fill="#e8834f"/>
+          <circle cx="172" cy="222" r="6" fill="#e8834f"/>
+          <circle cx="150" cy="274" r="6" fill="#7cc56b"/>
+          <circle cx="150" cy="310" r="6" fill="#7cc56b"/>
+        </g>
+        <!-- etiquetas -->
+        <g font-family="IBM Plex Mono, monospace" font-size="11">
+          <rect x="8" y="72" width="92" height="20" rx="4" fill="#244421"/><text x="16" y="86" fill="#b7e05a">▣ main</text>
+          <line x1="100" y1="82" x2="139" y2="82" stroke="#7cc56b" stroke-width="1.5"/>
+          <rect x="8" y="140" width="110" height="20" rx="4" fill="#1e2c48"/><text x="16" y="154" fill="#9fbdf6">☁ origin/ui</text>
+          <line x1="118" y1="150" x2="188" y2="150" stroke="#6f9bf0" stroke-width="1.5"/>
+          <rect x="8" y="172" width="110" height="20" rx="4" fill="#42271a"/><text x="16" y="186" fill="#f1a77f">▣ feat/diff</text>
+          <line x1="118" y1="182" x2="166" y2="182" stroke="#e8834f" stroke-width="1.5"/>
+          <rect x="8" y="264" width="70" height="20" rx="4" fill="#3a2a44"/><text x="16" y="278" fill="#d6a6ea">v0.1.5</text>
+          <line x1="78" y1="274" x2="144" y2="274" stroke="#a54fc4" stroke-width="1.5"/>
+        </g>
+        <!-- mensagens -->
+        <g font-family="Space Grotesk, sans-serif" font-size="12.5" fill="#e6ece4">
+          <rect x="222" y="74" width="3" height="16" fill="#7cc56b"/><text x="232" y="86">Merge branch 'ui' na main</text><text x="470" y="86" fill="#7f8b80" font-size="11">2 h</text>
+          <rect x="222" y="114" width="3" height="16" fill="#7cc56b"/><text x="232" y="126">Conflitos visíveis no editor</text><text x="470" y="126" fill="#7f8b80" font-size="11">5 h</text>
+          <rect x="222" y="142" width="3" height="16" fill="#6f9bf0"/><text x="232" y="154">Ajusta etiquetas do grafo</text><text x="470" y="154" fill="#7f8b80" font-size="11">1 d</text>
+          <rect x="222" y="174" width="3" height="16" fill="#e8834f"/><text x="232" y="186">Diff lado a lado</text><text x="470" y="186" fill="#7f8b80" font-size="11">2 d</text>
+          <rect x="222" y="214" width="3" height="16" fill="#e8834f"/><text x="232" y="226">Destaque de sintaxe no diff</text><text x="470" y="226" fill="#7f8b80" font-size="11">3 d</text>
+          <rect x="222" y="266" width="3" height="16" fill="#7cc56b"/><text x="232" y="278">chore: versão 0.1.5</text><text x="470" y="278" fill="#7f8b80" font-size="11">4 d</text>
+          <rect x="222" y="302" width="3" height="16" fill="#7cc56b"/><text x="232" y="314">Rebase interativo</text><text x="470" y="314" fill="#7f8b80" font-size="11">6 d</text>
+        </g>
+      </svg>
+    </figure>
+  </div>
+
+  <section aria-labelledby="h-depois">
+    <h2 id="h-depois">Depois de clicar em baixar</h2>
+    <p class="sub">Leva poucos minutos. Nada de formulário, e-mail ou conta.</p>
+    <ol class="steps">
+      <li><h3>Rode o instalador</h3><p>Abra <code>GitMonster-Setup-0.1.6.exe</code>. Se o Windows mostrar “O Windows protegeu o computador”, clique em <strong>Mais informações → Executar assim mesmo</strong>.</p></li>
+      <li><h3>Confira o Git</h3><p>O GitMonster usa o <code>git</code> do seu sistema. Se <code>git --version</code> funciona no terminal, está pronto. Suas credenciais continuam com o Git Credential Manager.</p></li>
+      <li><h3>Abra ou clone um repositório</h3><p>Escolha uma pasta, clone por URL ou rode <code>git init</code>. O grafo aparece na hora, com abas para vários repositórios.</p></li>
+    </ol>
+  </section>
+
+  <section aria-labelledby="h-rec">
+    <h2 id="h-rec">O que você ganha no lugar do terminal</h2>
+    <p class="sub">Tudo roda local, com o seu Git. O Monitor mostra cada comando executado, pronto para colar no terminal.</p>
+    <div class="feat">
+      <article><h3>Grafo rápido</h3><p>Pistas coloridas, merges e anel no HEAD. O algoritmo de pistas processa 50 mil commits em ~40 ms.</p></article>
+      <article><h3>Arraste para mesclar</h3><p>Solte uma branch sobre outra e escolha merge ou rebase. Duplo clique na etiqueta faz checkout.</p></article>
+      <article><h3>Stage por hunk</h3><p>Stage/unstage por arquivo ou por trecho, descartar, commit e amend. Diff unificado ou lado a lado.</p></article>
+      <article><h3>Conflitos sem medo</h3><p>Por bloco: nosso, deles, ambos ou edição manual, com contagem de conflitos restantes.</p></article>
+      <article><h3>Desfazer de verdade</h3><p>Desfaça commit, merge, pull, reset ou checkout pelo reflog. Rebase interativo, cherry-pick, stash.</p></article>
+      <article><h3>IA opcional</h3><p>Com a sua chave (Anthropic, OpenAI, Gemini, Ollama). Desligada por padrão, sem telemetria, nunca aplica nada sozinha.</p></article>
+    </div>
+  </section>
+
+  <section id="seguranca" aria-labelledby="h-seg">
+    <h2 id="h-seg">Sobre o aviso do Windows e a segurança</h2>
+    <p class="sub">O instalador ainda não tem assinatura de código, então o SmartScreen o trata como “editor desconhecido”. É esperado na 1ª instalação.</p>
+    <div class="trust">
+      <div class="win" aria-label="Ilustração da tela do SmartScreen">
+        <div class="tb">O Windows protegeu o computador</div>
+        <div class="bd"><p style="margin:0 0 8px">O Microsoft Defender SmartScreen impediu a inicialização de um aplicativo não reconhecido.</p><span class="lnk">Mais informações</span> ← 1º clique</div>
+        <div class="ft"><span class="hl">Executar assim mesmo</span><span>Não executar</span></div>
+      </div>
+      <ul class="checklist">
+        <li><strong>Baixe só do link oficial</strong><span>github.com/carlosbrito/gitmonster-releases → Releases.</span></li>
+        <li><strong>Git sem shell</strong><span>Comandos via <code>execFile</code>, argumentos validados; uma ref começando com “-” nunca vira opção.</span></li>
+        <li><strong>Interface isolada</strong><span><code>contextIsolation</code>, <code>sandbox</code> e CSP restritiva.</span></li>
+        <li><strong>Segredos criptografados</strong><span>Tokens e chaves ficam só com DPAPI e nunca chegam à interface.</span></li>
+        <li><strong>Atualização sob controle</strong><span>O app só avisa de nova versão; baixa quando você pedir.</span></li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="final" aria-labelledby="h-final">
+    <h2 id="h-final">Pronto para ver seu histórico em grafo?</h2>
+    <p class="sub" style="margin-left:auto;margin-right:auto">Grátis, para Windows x64. Requer Git instalado.</p>
+    <div class="cta-box">
+      <a class="btn" href="https://github.com/carlosbrito/gitmonster-releases/releases/latest" data-event="download_click" data-location="footer">Baixar grátis para Windows</a>
+      <ul class="facts" style="justify-content:center"><li>v0.1.6</li><li>Sem cadastro</li><li>Sem telemetria</li></ul>
+    </div>
+  </section>
+  </main>
+</div>
+
+<footer><div class="wrap"><span>GitMonster v0.1.6 · Windows x64 · Gratuito</span><span>Electron + React + TypeScript</span></div></footer>
+
+<div class="sticky" id="sticky" aria-hidden="true">
+  <a class="btn" href="https://github.com/carlosbrito/gitmonster-releases/releases/latest" data-event="download_click" data-location="sticky" tabindex="-1">Baixar grátis para Windows</a>
+</div>
+
+<script>
+  // Medição: empurra eventos para window.dataLayer (conectar a GA4/GTM/Plausible depois).
+  window.dataLayer = window.dataLayer || [];
+  function track(name, extra){ window.dataLayer.push(Object.assign({event:name, ts:Date.now()}, extra||{})); }
+  document.addEventListener('click', function(e){
+    var el = e.target.closest('[data-event]');
+    if (el) track(el.dataset.event, {location: el.dataset.location || null});
+  });
+  track('page_view_landing', {variant:'01-conversion-audit'});
+  // CTA fixo no mobile depois que o CTA do hero sai da tela; scroll depth para a seção de segurança.
+  var hero = document.getElementById('baixar'), sticky = document.getElementById('sticky');
+  if ('IntersectionObserver' in window){
+    new IntersectionObserver(function(en){
+      var hidden = !en[0].isIntersecting && en[0].boundingClientRect.top < 0;
+      sticky.classList.toggle('show', hidden);
+      sticky.setAttribute('aria-hidden', hidden ? 'false' : 'true');
+      sticky.querySelector('a').tabIndex = hidden ? 0 : -1;
+    }).observe(hero);
+    var seen = false;
+    new IntersectionObserver(function(en){ if(en[0].isIntersecting && !seen){ seen = true; track('trust_section_view'); } }).observe(document.getElementById('seguranca'));
+  }
+</script>
+</body>
+</html>

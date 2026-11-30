@@ -1,0 +1,488 @@
+<!doctype html>
+<!-- Versão baseada na skill: awwwards-landing-page (https://skillselion.com/skills/rebyteai-template/rebyte-skills/awwwards-landing-page) — regras aplicadas: estética de "site premiado" com tipografia gigante e expressiva (Bricolage Grotesque + Instrument Serif itálico), motion forte e polimento visual. A skill usa Next.js + Locomotive Scroll + GSAP + Framer Motion; aqui é HTML único sem build, com GSAP 3.12.5 + ScrollTrigger via cdnjs (versão exata) no lugar de Locomotive/Framer. Efeitos: título do hero que se compõe letra a letra, marquee, grafo de commits SVG que se desenha (stroke-dashoffset) conforme o scroll, seção horizontal fixada (pin) com os recursos, cursor customizado (só em ponteiro fino), transições de cor de fundo entre seções. Fallback: sem JS, sem CDN ou com prefers-reduced-motion todo o conteúdo fica visível e estático (os efeitos só ligam quando a classe .motion é adicionada pelo script). Logo recortada da folha de marca assets/logo.png. -->
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GitMonster — Solte o monstro do seu histórico Git</title>
+  <meta name="description" content="GitMonster: cliente Git desktop gratuito para Windows x64. Grafo de commits que processa 50 mil commits em ~40 ms, editor de conflitos, rebase interativo e desfazer pelo reflog.">
+  <link rel="icon" type="image/png" href="assets/logo.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --ink: #0A0A0B;
+      --ink-2: #151517;
+      --lime: #80FF2F;
+      --paper: #F2F0E9;
+      --muted-dark: #A3A3A8;   /* sobre --ink: 7,9:1 */
+      --muted-light: #4A4A4F;  /* sobre --paper: 8,1:1 */
+      --display: "Bricolage Grotesque", "Arial Narrow", sans-serif;
+      --serif: "Instrument Serif", Georgia, serif;
+      --mono: "JetBrains Mono", ui-monospace, monospace;
+      --gutter: clamp(1rem, 4vw, 3.5rem);
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    html { -webkit-text-size-adjust: 100%; }
+    body {
+      margin: 0; background: var(--ink); color: var(--paper);
+      font-family: var(--display); font-size: 1.0625rem; line-height: 1.6;
+      overflow-x: hidden; -webkit-font-smoothing: antialiased;
+    }
+    img, svg { display: block; max-width: 100%; }
+    a { color: inherit; }
+    :focus-visible { outline: 3px solid var(--lime); outline-offset: 4px; }
+    .skip { position: absolute; left: -999px; top: 0; z-index: 100; background: var(--lime); color: var(--ink); padding: .75rem 1rem; font-weight: 600; }
+    .skip:focus { left: 1rem; top: 1rem; }
+    .mono { font-family: var(--mono); font-size: .8125rem; letter-spacing: .04em; text-transform: uppercase; }
+    .serif { font-family: var(--serif); font-style: italic; font-weight: 400; letter-spacing: 0; }
+    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+    /* Logo recortada da folha de marca */
+    .logo-icon { position: relative; overflow: hidden; width: 40px; aspect-ratio: 1; border-radius: 10px; flex: none; }
+    .logo-icon img { position: absolute; max-width: none; width: 810%; left: -575%; top: -222%; }
+    .logo-card { position: relative; overflow: hidden; aspect-ratio: 1; border-radius: 24px; }
+    .logo-card img { position: absolute; max-width: none; width: 168.4%; left: -6.4%; top: -6.4%; }
+
+    /* Header */
+    .top { position: fixed; inset: 0 0 auto 0; z-index: 50; display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1rem var(--gutter); color: var(--paper); background: rgba(10,10,11,.92); }
+    html.motion .top { color: inherit; background: none; }
+    .brand { display: flex; align-items: center; gap: .75rem; text-decoration: none; font-weight: 800; letter-spacing: -.02em; font-size: 1.125rem; }
+    .top nav { display: flex; align-items: center; gap: clamp(1rem, 3vw, 2.5rem); }
+    .top nav a { text-decoration: none; }
+    .top .hide-sm { display: none; }
+    @media (min-width: 768px) { .top .hide-sm { display: inline; } }
+    .pill { display: inline-flex; align-items: center; gap: .5rem; border: 1.5px solid currentColor; border-radius: 999px; padding: .55rem 1.1rem; text-decoration: none; font-weight: 600; }
+
+    /* Seções e cores (estático por padrão) */
+    .sec { position: relative; padding: clamp(5rem, 12vw, 10rem) var(--gutter); }
+    .sec[data-bg="ink"] { background: var(--ink); color: var(--paper); }
+    .sec[data-bg="lime"] { background: var(--lime); color: var(--ink); }
+    .sec[data-bg="paper"] { background: var(--paper); color: var(--ink); }
+    html.motion .sec { background: transparent; color: inherit; }
+    .sec[data-bg="paper"] .muted, .sec[data-bg="lime"] .muted { color: var(--muted-light); }
+    .muted { color: var(--muted-dark); }
+
+    /* Hero */
+    .hero { min-height: 100svh; display: flex; flex-direction: column; justify-content: flex-end; padding-top: 7rem; padding-bottom: 3rem; overflow: hidden; }
+    .hero-lines { position: absolute; inset: 0; z-index: 0; opacity: .5; pointer-events: none; }
+    .hero > * { position: relative; z-index: 1; }
+    .eyebrow { display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; margin: 0 0 1.5rem; }
+    .eyebrow span::before { content: "●"; color: var(--lime); margin-right: .5rem; }
+    h1.giant { margin: 0; font-weight: 800; font-size: clamp(3.2rem, min(14vw, 21svh), 15rem); line-height: .86; letter-spacing: -.055em; text-transform: none; }
+    h1.giant .row { display: block; }
+    h1.giant .serif { color: var(--lime); font-size: 1.04em; letter-spacing: -.02em; }
+    .word { display: inline-block; white-space: nowrap; }
+    .char { display: inline-block; will-change: transform; }
+    .hero-foot { display: grid; gap: 2rem; margin-top: clamp(2rem, 5vw, 3.5rem); align-items: end; }
+    @media (min-width: 900px) { .hero-foot { grid-template-columns: 1.2fr 1fr auto; } }
+    .hero-foot p { margin: 0; max-width: 34ch; font-size: clamp(1.05rem, 1.6vw, 1.3rem); }
+    .cta-big { display: inline-flex; align-items: center; justify-content: center; gap: .9rem; background: var(--lime); color: var(--ink); text-decoration: none; font-weight: 800; font-size: clamp(1.1rem, 2vw, 1.5rem); padding: 1.15rem 1.9rem; border-radius: 999px; letter-spacing: -.01em; transition: transform .4s cubic-bezier(.2,.7,.2,1); }
+    .cta-big:hover { transform: scale(1.04); }
+    .cta-big svg { width: 1.2em; height: 1.2em; }
+    .scroll-hint { display: flex; align-items: center; gap: .75rem; }
+
+    /* Marquee */
+    .marquee { overflow: hidden; background: var(--lime); color: var(--ink); border-block: 2px solid var(--ink); padding: 1.1rem 0; position: relative; z-index: 2; }
+    .marquee-track { display: flex; width: max-content; animation: marquee 26s linear infinite; }
+    .marquee-track span { font-weight: 800; font-size: clamp(1.8rem, 5vw, 4rem); letter-spacing: -.03em; white-space: nowrap; padding-right: 2.5rem; line-height: 1; }
+    .marquee-track span i { font-family: var(--serif); font-weight: 400; padding: 0 1.2rem; }
+    @keyframes marquee { to { transform: translateX(-50%); } }
+
+    /* Grafo que se desenha */
+    .graph-sec { display: grid; gap: 3rem; }
+    @media (min-width: 900px) { .graph-sec { grid-template-columns: 1fr 1fr; align-items: start; } .graph-copy { position: sticky; top: 18vh; } }
+    h2.big { margin: 0; font-weight: 800; font-size: clamp(2.6rem, 8vw, 7.5rem); line-height: .9; letter-spacing: -.05em; }
+    h2.big .serif { font-size: 1.05em; }
+    .graph-lead { max-width: 44ch; margin-top: 1.5rem; }
+    .final-lead { margin: 2rem auto 2.5rem; max-width: 40ch; }
+    .stat-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem; margin-top: 2.5rem; border-top: 1px solid currentColor; padding-top: 1.5rem; }
+    .stat b { display: block; font-size: clamp(2.2rem, 5vw, 4rem); font-weight: 800; letter-spacing: -.04em; line-height: 1; }
+    .graph-svg { width: 100%; max-width: 520px; margin-inline: auto; }
+    .graph-svg text { font-family: var(--mono); font-size: 13px; fill: var(--paper); }
+    .graph-svg .dim { fill: var(--muted-dark); font-size: 11px; }
+
+    /* Horizontal */
+    .hz { padding: clamp(4rem, 10vw, 7rem) 0; overflow: hidden; }
+    .hz-head { padding: 0 var(--gutter); margin-bottom: 3rem; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 1rem; }
+    .hz-track { display: grid; gap: 1.25rem; padding: 0 var(--gutter); }
+    @media (min-width: 700px) { .hz-track { grid-template-columns: 1fr 1fr; } }
+    html.motion .hz.is-horizontal .hz-track { display: flex; width: max-content; gap: 1.5rem; }
+    html.motion .hz.is-horizontal .panel { width: min(74vw, 640px); min-height: 62vh; }
+    .panel { border: 2px solid currentColor; border-radius: 28px; padding: clamp(1.5rem, 3vw, 2.5rem); display: flex; flex-direction: column; justify-content: space-between; gap: 2rem; min-height: 340px; background: var(--paper); color: var(--ink); }
+    .panel:nth-child(3n+2) { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+    .panel:nth-child(3n+2) .muted { color: var(--muted-dark); }
+    .panel:nth-child(3n) { background: var(--ink-2); color: var(--paper); border-color: var(--ink); }
+    .panel:nth-child(3n) .muted { color: var(--muted-dark); }
+    .panel .num { font-family: var(--serif); font-style: italic; font-size: clamp(3rem, 6vw, 5rem); line-height: .8; }
+    .panel h3 { margin: 0; font-size: clamp(1.9rem, 3.6vw, 3.2rem); font-weight: 800; letter-spacing: -.04em; line-height: .95; }
+    .panel p { margin: .9rem 0 0; max-width: 42ch; }
+    .panel code, .sec code { font-family: var(--mono); font-size: .88em; }
+    .tags { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: 1.25rem; }
+    .tags span { font-family: var(--mono); font-size: .75rem; border: 1px solid currentColor; border-radius: 999px; padding: .25rem .65rem; }
+
+    /* Segurança */
+    .manifesto { list-style: none; margin: 3rem 0 0; padding: 0; }
+    .manifesto li { display: grid; grid-template-columns: 3.5rem 1fr; gap: 1rem; border-top: 2px solid var(--ink); padding: 1.5rem 0; font-size: clamp(1.4rem, 3.4vw, 2.8rem); font-weight: 600; letter-spacing: -.035em; line-height: 1.1; }
+    .manifesto li:last-child { border-bottom: 2px solid var(--ink); }
+    .manifesto li .mono { font-size: .8rem; padding-top: .6em; letter-spacing: .04em; }
+    .manifesto small { display: block; font-size: 1rem; font-weight: 400; letter-spacing: 0; margin-top: .5rem; line-height: 1.5; }
+
+    /* Contribuir */
+    .contrib-head { display: grid; gap: 1.5rem; }
+    @media (min-width: 900px) { .contrib-head { grid-template-columns: 1.4fr 1fr; align-items: end; } }
+    .contrib-head p { margin: 0; max-width: 42ch; font-size: clamp(1.05rem, 1.6vw, 1.3rem); }
+    .ways { list-style: none; margin: 3.5rem 0 0; padding: 0; display: grid; gap: 1.25rem; }
+    @media (min-width: 700px) { .ways { grid-template-columns: 1fr 1fr; } }
+    @media (min-width: 1100px) { .ways { grid-template-columns: repeat(4, 1fr); } }
+    .ways a { display: flex; flex-direction: column; justify-content: space-between; gap: 2rem; min-height: 260px; height: 100%; padding: clamp(1.5rem, 2.5vw, 2rem); border: 2px solid var(--ink); border-radius: 28px; text-decoration: none; background: var(--lime); color: var(--ink); transition: background .35s, color .35s, transform .4s cubic-bezier(.2,.7,.2,1); }
+    .ways a:hover, .ways a:focus-visible { background: var(--ink); color: var(--paper); transform: translateY(-6px); }
+    .ways a:focus-visible { outline-color: var(--ink); }
+    .ways .num { font-family: var(--serif); font-style: italic; font-size: 3rem; line-height: .8; }
+    .ways h3 { margin: 0; font-size: clamp(1.6rem, 2.6vw, 2.3rem); font-weight: 800; letter-spacing: -.04em; line-height: .95; }
+    .ways p { margin: .75rem 0 0; }
+    .ways .go { font-family: var(--mono); font-size: .8125rem; text-transform: uppercase; letter-spacing: .04em; }
+    .term { margin: 3rem 0 0; background: var(--ink); color: var(--paper); border-radius: 28px; padding: clamp(1.25rem, 3vw, 2rem); font-family: var(--mono); font-size: clamp(.85rem, 1.4vw, 1rem); line-height: 1.9; overflow-x: auto; }
+    .term .c { color: var(--muted-dark); }
+    .term .p { color: var(--lime); user-select: none; }
+    .repo-line { margin-top: 2rem; display: flex; flex-wrap: wrap; gap: 1rem 2rem; align-items: center; }
+    .repo-line .pill { padding: .8rem 1.4rem; }
+    @media (prefers-reduced-motion: reduce) { .ways a { transition: none; } .ways a:hover, .ways a:focus-visible { transform: none; } }
+
+    /* Final */
+    .final { text-align: center; overflow: hidden; }
+    .final h2 { margin: 0 auto; font-size: clamp(3.6rem, 17vw, 17rem); line-height: .82; letter-spacing: -.06em; font-weight: 800; }
+    .final h2 .serif { color: var(--lime); }
+    .final .logo-card { width: min(180px, 40vw); margin: 0 auto 2.5rem; border: 1px solid #2a2a2e; }
+    .install { display: grid; gap: 1rem; max-width: 960px; margin: 4rem auto 0; text-align: left; counter-reset: s; padding: 0; list-style: none; }
+    @media (min-width: 800px) { .install { grid-template-columns: repeat(3, 1fr); } }
+    .install li { border-top: 1px solid #3a3a3f; padding-top: 1rem; }
+    .install li::before { counter-increment: s; content: "0" counter(s); display: block; font-family: var(--mono); color: var(--lime); margin-bottom: .5rem; }
+    footer { padding: 2rem var(--gutter) 2.5rem; display: flex; flex-wrap: wrap; gap: 1rem 2rem; justify-content: space-between; border-top: 1px solid #2a2a2e; color: var(--muted-dark); font-size: .9rem; background: var(--ink); }
+
+    /* Cursor customizado */
+    .cursor { position: fixed; left: 0; top: 0; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: #fff; mix-blend-mode: difference; pointer-events: none; z-index: 200; display: none; }
+    html.motion.fine .cursor { display: block; }
+    html.motion.fine, html.motion.fine a { cursor: none; }
+
+    @media (prefers-reduced-motion: reduce) {
+      .marquee-track { animation: none; flex-wrap: wrap; width: auto; padding: 0 var(--gutter); }
+      .marquee-track span { white-space: normal; line-height: 1.2; }
+      .marquee-track span + span { display: none; }
+      .cta-big { transition: none; }
+      .cta-big:hover { transform: none; }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip" href="#conteudo">Pular para o conteúdo</a>
+  <div class="cursor" aria-hidden="true"></div>
+
+  <header class="top">
+    <a class="brand" href="#topo" aria-label="GitMonster, início">
+      <span class="logo-icon"><img src="assets/logo.png" alt=""></span>
+      <span>GitMonster</span>
+    </a>
+    <nav aria-label="Principal">
+      <a class="hide-sm" href="#grafo">Grafo</a>
+      <a class="hide-sm" href="#recursos">Recursos</a>
+      <a class="hide-sm" href="#seguranca">Segurança</a>
+      <a class="hide-sm" href="#contribuir">Contribuir</a>
+      <a class="pill" href="https://github.com/carlosbrito/gitmonster-releases/releases/latest">Baixar <span aria-hidden="true">↓</span></a>
+    </nav>
+  </header>
+
+  <main id="conteudo">
+    <section id="topo" class="sec hero" data-bg="ink" aria-labelledby="hero-title">
+      <svg class="hero-lines" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+        <path class="hl" d="M820 -20 C760 260 640 520 470 920" stroke="#80FF2F" stroke-width="2" fill="none"/>
+        <path class="hl" d="M980 -20 C920 260 800 520 650 920" stroke="#80FF2F" stroke-width="2" fill="none"/>
+        <path class="hl" d="M1140 -20 C1080 260 960 520 830 920" stroke="#80FF2F" stroke-width="2" fill="none"/>
+        <path class="hl" d="M700 470 C720 520 760 540 790 560" stroke="#80FF2F" stroke-width="2" fill="none"/>
+        <path class="hl" d="M905 250 C920 300 960 330 990 360" stroke="#80FF2F" stroke-width="2" fill="none"/>
+        <circle class="hn" cx="700" cy="470" r="14" stroke="#80FF2F" stroke-width="5" fill="#0A0A0B"/>
+        <circle class="hn" cx="790" cy="560" r="14" stroke="#80FF2F" stroke-width="5" fill="#0A0A0B"/>
+        <circle class="hn" cx="905" cy="250" r="14" stroke="#80FF2F" stroke-width="5" fill="#0A0A0B"/>
+        <circle class="hn" cx="990" cy="360" r="14" stroke="#80FF2F" stroke-width="5" fill="#0A0A0B"/>
+      </svg>
+      <p class="eyebrow mono"><span>Cliente Git desktop</span><span>Windows x64</span><span>v0.1.6 · grátis</span></p>
+      <h1 id="hero-title" class="giant">
+        <span class="row split">Solte o</span>
+        <span class="row"><span class="split serif">monstro</span></span>
+        <span class="row split">do seu Git.</span>
+      </h1>
+      <div class="hero-foot">
+        <p class="hero-sub">Um grafo de commits que processa <strong>50 mil commits em ~40 ms</strong>, conflitos resolvidos por bloco e um botão de desfazer que conversa com o reflog.</p>
+        <p class="scroll-hint mono muted hero-sub"><span aria-hidden="true">↓</span> Role para ver o grafo se desenhar</p>
+        <a class="cta-big hero-cta" href="https://github.com/carlosbrito/gitmonster-releases/releases/latest">
+          Baixar para Windows
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M12 4v12m0 0-5-5m5 5 5-5M5 20h14"/></svg>
+        </a>
+      </div>
+    </section>
+
+    <div class="marquee" aria-hidden="true">
+      <div class="marquee-track">
+        <span>merge <i>✶</i> rebase <i>✶</i> cherry-pick <i>✶</i> stash <i>✶</i> blame <i>✶</i> reflog <i>✶</i> --force-with-lease <i>✶</i></span>
+        <span>merge <i>✶</i> rebase <i>✶</i> cherry-pick <i>✶</i> stash <i>✶</i> blame <i>✶</i> reflog <i>✶</i> --force-with-lease <i>✶</i></span>
+      </div>
+    </div>
+
+    <section id="grafo" class="sec graph-sec" data-bg="ink" aria-labelledby="grafo-title">
+      <div class="graph-copy">
+        <p class="mono muted">(01) O grafo</p>
+        <h2 id="grafo-title" class="big reveal">Seu histórico, <span class="serif">desenhado</span> à mão.</h2>
+        <p class="reveal graph-lead">Três colunas — BRANCH/TAG, GRAPH e COMMIT MESSAGE. Pistas coloridas, merges, anel no HEAD e a linha <code>// WIP</code>. Etiquetas com computador para branches locais e nuvem para remotas. Canvas virtualizado com paginação automática.</p>
+        <div class="stat-row">
+          <div class="stat"><b>50 mil</b><span class="muted">commits por passada do algoritmo de pistas</span></div>
+          <div class="stat"><b>~40 ms</b><span class="muted">para calcular todas as pistas</span></div>
+        </div>
+      </div>
+      <svg class="graph-svg" viewBox="0 0 420 980" role="img" aria-labelledby="g-title">
+        <title id="g-title">Ilustração do grafo de commits com três pistas coloridas, duas branches e merges, desenhada conforme o scroll.</title>
+        <g fill="none" stroke-width="4" stroke-linecap="round">
+          <path class="lane" d="M60 30 V950" stroke="#80FF2F"/>
+          <path class="lane" d="M60 820 C60 770 120 770 120 720 V300 C120 250 60 250 60 200" stroke="#FFB627"/>
+          <path class="lane" d="M120 620 C120 580 180 580 180 540 V420 C180 380 120 380 120 350" stroke="#4CC9F0"/>
+        </g>
+        <g class="nodes">
+          <circle class="node" cx="60" cy="60" r="13" fill="#0A0A0B" stroke="#80FF2F" stroke-width="4"/>
+          <circle class="node" cx="60" cy="60" r="20" fill="none" stroke="#F2F0E9" stroke-width="2"/>
+          <circle class="node" cx="60" cy="200" r="11" fill="#80FF2F"/>
+          <circle class="node" cx="120" cy="300" r="11" fill="#FFB627"/>
+          <circle class="node" cx="120" cy="350" r="11" fill="#4CC9F0"/>
+          <circle class="node" cx="180" cy="420" r="11" fill="#4CC9F0"/>
+          <circle class="node" cx="180" cy="540" r="11" fill="#4CC9F0"/>
+          <circle class="node" cx="120" cy="620" r="11" fill="#FFB627"/>
+          <circle class="node" cx="120" cy="720" r="11" fill="#FFB627"/>
+          <circle class="node" cx="60" cy="820" r="11" fill="#80FF2F"/>
+          <circle class="node" cx="60" cy="930" r="11" fill="#80FF2F"/>
+        </g>
+        <g class="labels">
+          <text x="230" y="55">HEAD → main</text><text class="dim" x="230" y="74">Merge PR #12 · agora</text>
+          <text x="230" y="195">desfazer pelo reflog</text><text class="dim" x="230" y="214">você · 1 h</text>
+          <text x="230" y="295">editor de conflitos</text><text class="dim" x="230" y="314">feature/conflitos</text>
+          <text x="230" y="345">merge feature/diff</text><text class="dim" x="230" y="364">você · 3 h</text>
+          <text x="230" y="425">diff lado a lado</text><text class="dim" x="230" y="444">feature/diff</text>
+          <text x="230" y="545">destaque de sintaxe</text><text class="dim" x="230" y="564">ana · ontem</text>
+          <text x="230" y="625">stage por hunk</text><text class="dim" x="230" y="644">você · ontem</text>
+          <text x="230" y="725">seção de conflitos</text><text class="dim" x="230" y="744">você · 2 dias</text>
+          <text x="230" y="825">grafo virtualizado</text><text class="dim" x="230" y="844">tag v0.1.5</text>
+          <text x="230" y="935">commit inicial</text><text class="dim" x="230" y="954">há 3 meses</text>
+        </g>
+      </svg>
+    </section>
+
+    <section id="recursos" class="sec hz" data-bg="lime" aria-labelledby="rec-title">
+      <div class="hz-head">
+        <h2 id="rec-title" class="big">Tudo o que <span class="serif">importa</span>.</h2>
+        <p class="mono">(02) Recursos — arraste o olhar →</p>
+      </div>
+      <div class="hz-track">
+        <article class="panel">
+          <span class="num">01</span>
+          <div><h3>Arraste. Solte. Mescle.</h3><p>Uma branch sobre a outra e você escolhe merge ou rebase. Duplo clique na etiqueta faz checkout.</p></div>
+        </article>
+        <article class="panel">
+          <span class="num">02</span>
+          <div><h3>Stage por hunk.</h3><p class="muted">Stage e unstage por arquivo ou por hunk, descartar, commit e amend. Diff unificado ou lado a lado, com destaque de sintaxe.</p></div>
+        </article>
+        <article class="panel">
+          <span class="num">03</span>
+          <div><h3>Conflitos, bloco a bloco.</h3><p class="muted">Nosso, deles, ambos ou edição à mão. Uma seção própria com a contagem do que falta resolver.</p></div>
+        </article>
+        <article class="panel">
+          <span class="num">04</span>
+          <div><h3>Ctrl+Z para o Git.</h3><p>Desfazer e refazer a última operação — commit, amend, merge, pull, cherry-pick, revert, reset, checkout — pelo reflog.</p><div class="tags"><span>rebase interativo</span><span>squash</span><span>fixup</span><span>drop</span></div></div>
+        </article>
+        <article class="panel">
+          <span class="num">05</span>
+          <div><h3>Monitor transparente.</h3><p class="muted">Veja cada comando <code>git</code> que o app executa, pronto para colar no terminal. Credenciais em URL ficam ocultas.</p></div>
+        </article>
+        <article class="panel">
+          <span class="num">06</span>
+          <div><h3>IA? Só com a sua chave.</h3><p class="muted">Anthropic, OpenAI, Gemini ou Ollama: mensagem de commit, explicação de alterações, PRs e conflitos com confiança. Desligada por padrão, sem telemetria, nunca aplicada sozinha.</p></div>
+        </article>
+        <article class="panel">
+          <span class="num">07</span>
+          <div><h3>Abas, blame, PRs.</h3><p>Vários repositórios com sessão restaurada, histórico do arquivo que segue renomeações, blame, busca Ctrl+F e Pull Requests do GitHub.</p><div class="tags"><span>fetch --prune</span><span>pull ff-only</span><span>--force-with-lease</span></div></div>
+        </article>
+      </div>
+    </section>
+
+    <section id="seguranca" class="sec" data-bg="paper" aria-labelledby="seg-title">
+      <p class="mono muted">(03) Segurança</p>
+      <h2 id="seg-title" class="big reveal">Paranoico <span class="serif">por design</span>.</h2>
+      <ol class="manifesto">
+        <li class="reveal"><span class="mono">a.</span><span>Git via CLI com <code>execFile</code>, sem shell.<small class="muted">Argumentos IPC validados com zod. Uma ref começando com “-” nunca vira opção (<code>--end-of-options</code>).</small></span></li>
+        <li class="reveal"><span class="mono">b.</span><span>O renderer não escolhe diretório nem envia patches.<small class="muted"><code>contextIsolation</code>, <code>sandbox</code> e CSP restritiva.</small></span></li>
+        <li class="reveal"><span class="mono">c.</span><span>Tokens e chaves só criptografados.<small class="muted">Protegidos com DPAPI e nunca chegam à interface. Credenciais do Git ficam com o Git Credential Manager.</small></span></li>
+        <li class="reveal"><span class="mono">d.</span><span>Atualização que pede licença.<small class="muted">Verifica ao abrir e a cada 6 h, só avisa e baixa quando você pede.</small></span></li>
+      </ol>
+    </section>
+
+    <section id="contribuir" class="sec" data-bg="lime" aria-labelledby="contrib-title">
+      <p class="mono">(04) Contribuir</p>
+      <div class="contrib-head">
+        <h2 id="contrib-title" class="big reveal">Alimente <span class="serif">o monstro</span>.</h2>
+        <p class="reveal">O código do GitMonster está no GitHub. Cada bug relatado, ideia discutida ou pull request deixa o próximo release melhor para todo mundo. Não precisa ser grande: um bom relato de bug já ajuda.</p>
+      </div>
+      <ul class="ways">
+        <li class="reveal"><a href="https://github.com/carlosbrito/gitmonster/issues/new">
+          <span class="num">a.</span>
+          <span><h3>Relate um bug.</h3><p>Conte o que fez, o que esperava e o que aconteceu. O painel Monitor mostra os comandos <code>git</code> exatos para colar no relato.</p></span>
+          <span class="go">Abrir issue ↗</span>
+        </a></li>
+        <li class="reveal"><a href="https://github.com/carlosbrito/gitmonster/issues">
+          <span class="num">b.</span>
+          <span><h3>Sugira uma ideia.</h3><p>Falta algum fluxo do seu dia a dia? Veja as issues abertas, comente nas existentes ou proponha uma nova.</p></span>
+          <span class="go">Ver issues ↗</span>
+        </a></li>
+        <li class="reveal"><a href="https://github.com/carlosbrito/gitmonster/pulls">
+          <span class="num">c.</span>
+          <span><h3>Mande um PR.</h3><p>Electron, React e TypeScript, com testes em Vitest rodando contra repositórios Git reais. Escolha uma issue e mãos à obra.</p></span>
+          <span class="go">Pull requests ↗</span>
+        </a></li>
+        <li class="reveal"><a href="https://github.com/carlosbrito/gitmonster">
+          <span class="num">d.</span>
+          <span><h3>Dê uma estrela.</h3><p>Ajuda outros devs a encontrarem o projeto e mostra que vale continuar evoluindo.</p></span>
+          <span class="go">Star no GitHub ↗</span>
+        </a></li>
+      </ul>
+      <pre class="term reveal" aria-label="Comandos para rodar o projeto localmente"><span class="c"># rode o GitMonster a partir do código</span>
+<span class="p">$ </span>git clone https://github.com/carlosbrito/gitmonster.git
+<span class="p">$ </span>cd gitmonster
+<span class="p">$ </span>npm install
+<span class="p">$ </span>npm run dev   <span class="c"># recarga automática</span>
+<span class="p">$ </span>npm test      <span class="c"># unitários + integração com Git real</span></pre>
+      <div class="repo-line reveal">
+        <a class="pill" href="https://github.com/carlosbrito/gitmonster">github.com/carlosbrito/gitmonster ↗</a>
+        <span class="mono">Requer Windows, Node.js 22.19+ e Git no PATH</span>
+      </div>
+    </section>
+
+    <section id="baixar" class="sec final" data-bg="ink" aria-labelledby="final-title">
+      <div class="logo-card"><img src="assets/logo.png" alt="Logo do GitMonster: pistas de grafo verdes com nós de commit e a frase Unleash your commits"></div>
+      <h2 id="final-title" class="reveal">Grátis. <span class="serif">Sério.</span></h2>
+      <p class="muted final-lead">Versão 0.1.6 para Windows x64. Requer Git no <code>PATH</code>.</p>
+      <a class="cta-big" href="https://github.com/carlosbrito/gitmonster-releases/releases/latest">
+        Baixar GitMonster-Setup-0.1.6.exe
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M12 4v12m0 0-5-5m5 5 5-5M5 20h14"/></svg>
+      </a>
+      <ol class="install">
+        <li>Baixe o instalador NSIS na página de releases do GitHub.</li>
+        <li>O instalador ainda não é assinado: em “O Windows protegeu o computador”, clique em Mais informações → Executar assim mesmo.</li>
+        <li>Abra um repositório, clone por URL ou faça <code>git init</code>. Pronto.</li>
+      </ol>
+    </section>
+  </main>
+
+  <footer>
+    <span>GitMonster v0.1.6 · Electron + React + TypeScript</span>
+    <a href="https://github.com/carlosbrito/gitmonster">Código no GitHub ↗</a>
+    <a href="https://github.com/carlosbrito/gitmonster-releases/releases/latest">Releases no GitHub ↗</a>
+  </footer>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js" defer></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js" defer></script>
+  <script>
+    window.addEventListener('DOMContentLoaded', function () {
+      var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (reduce || !window.gsap || !window.ScrollTrigger) return; // conteúdo segue estático e visível
+      gsap.registerPlugin(ScrollTrigger);
+      var root = document.documentElement;
+      root.classList.add('motion');
+      if (window.matchMedia('(pointer: fine)').matches) root.classList.add('fine');
+
+      /* 1. Título letra a letra (texto acessível preservado no aria-label) */
+      var h1 = document.getElementById('hero-title');
+      h1.setAttribute('aria-label', h1.textContent.replace(/\s+/g, ' ').trim());
+      document.querySelectorAll('.split').forEach(function (el) {
+        var words = el.textContent.trim().split(/\s+/);
+        el.textContent = '';
+        words.forEach(function (w, i) {
+          var ws = document.createElement('span');
+          ws.className = 'word';
+          ws.setAttribute('aria-hidden', 'true');
+          Array.from(w).forEach(function (c) {
+            var s = document.createElement('span');
+            s.className = 'char'; s.textContent = c; ws.appendChild(s);
+          });
+          el.appendChild(ws);
+          if (i < words.length - 1) el.appendChild(document.createTextNode(' '));
+        });
+      });
+      var tl = gsap.timeline({ defaults: { ease: 'expo.out' } });
+      tl.from('.char', { yPercent: 120, rotate: 12, opacity: 0, duration: 1.2, stagger: 0.035 })
+        .from('.eyebrow span', { y: 20, opacity: 0, stagger: 0.08, duration: .8 }, 0.2)
+        .from('.hero-sub', { y: 30, opacity: 0, stagger: 0.1, duration: 1 }, 0.7)
+        .from('.hero-cta', { scale: .6, opacity: 0, duration: 1.1, ease: 'back.out(1.7)' }, 0.9);
+
+      /* Linhas do hero se desenham */
+      document.querySelectorAll('.hl').forEach(function (p) {
+        var L = p.getTotalLength(); p.style.strokeDasharray = L; p.style.strokeDashoffset = L;
+      });
+      tl.to('.hl', { strokeDashoffset: 0, duration: 2.2, stagger: .15, ease: 'power3.inOut' }, 0)
+        .from('.hn', { scale: 0, transformOrigin: '50% 50%', duration: .7, stagger: .1, ease: 'back.out(3)' }, 1.4);
+      gsap.to('.hero-lines', { yPercent: 18, ease: 'none', scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: true } });
+      gsap.to('#hero-title', { yPercent: -12, ease: 'none', scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: true } });
+
+      /* 2. Grafo que se desenha conforme o scroll */
+      var lanes = document.querySelectorAll('.graph-svg .lane');
+      lanes.forEach(function (p) { var L = p.getTotalLength(); p.style.strokeDasharray = L; p.style.strokeDashoffset = L; });
+      var gt = gsap.timeline({ scrollTrigger: { trigger: '.graph-svg', start: 'top 75%', end: 'bottom 70%', scrub: 0.8 } });
+      gt.to(lanes, { strokeDashoffset: 0, ease: 'none', duration: 1 }, 0)
+        .from('.graph-svg .node', { scale: 0, transformOrigin: '50% 50%', stagger: 0.08, duration: 0.2 }, 0.05)
+        .from('.graph-svg .labels text', { opacity: 0, x: -16, stagger: 0.04, duration: 0.2 }, 0.05);
+
+      /* Revelação de títulos e itens */
+      gsap.utils.toArray('.reveal').forEach(function (el) {
+        gsap.from(el, { y: 60, opacity: 0, duration: 1.1, ease: 'expo.out', scrollTrigger: { trigger: el, start: 'top 85%' } });
+      });
+
+      /* 3. Seção horizontal fixada (apenas telas médias+) */
+      var mm = gsap.matchMedia();
+      mm.add('(min-width: 768px)', function () {
+        var sec = document.querySelector('.hz');
+        var track = sec.querySelector('.hz-track');
+        sec.classList.add('is-horizontal');
+        var dist = function () { return Math.max(0, track.scrollWidth - sec.clientWidth); };
+        var tw = gsap.to(track, {
+          x: function () { return -dist(); }, ease: 'none',
+          scrollTrigger: { trigger: sec, start: 'top top', end: function () { return '+=' + dist(); }, pin: true, scrub: 1, invalidateOnRefresh: true }
+        });
+        gsap.utils.toArray('.panel .num').forEach(function (n) {
+          gsap.from(n, { rotate: -25, scale: .6, ease: 'none', scrollTrigger: { trigger: n, containerAnimation: tw, start: 'left 95%', end: 'left 55%', scrub: true } });
+        });
+        return function () { sec.classList.remove('is-horizontal'); gsap.set(track, { clearProps: 'x' }); };
+      });
+
+      /* 4. Transições de cor entre seções */
+      var colors = { ink: ['#0A0A0B', '#F2F0E9'], lime: ['#80FF2F', '#0A0A0B'], paper: ['#F2F0E9', '#0A0A0B'] };
+      gsap.utils.toArray('[data-bg]').forEach(function (s) {
+        var c = colors[s.getAttribute('data-bg')];
+        var go = function () {
+          document.body.classList.toggle('on-light', s.getAttribute('data-bg') !== 'ink');
+          gsap.to(document.body, { backgroundColor: c[0], color: c[1], duration: .7, ease: 'power2.out', overwrite: 'auto' });
+        };
+        ScrollTrigger.create({ trigger: s, start: 'top 55%', end: 'bottom 55%', onEnter: go, onEnterBack: go });
+      });
+
+      /* 5. Cursor customizado */
+      if (root.classList.contains('fine')) {
+        var cur = document.querySelector('.cursor');
+        var xTo = gsap.quickTo(cur, 'x', { duration: .35, ease: 'power3' });
+        var yTo = gsap.quickTo(cur, 'y', { duration: .35, ease: 'power3' });
+        window.addEventListener('pointermove', function (e) { xTo(e.clientX); yTo(e.clientY); });
+        document.querySelectorAll('a, button, summary').forEach(function (a) {
+          a.addEventListener('pointerenter', function () { gsap.to(cur, { scale: 4.5, duration: .3 }); });
+          a.addEventListener('pointerleave', function () { gsap.to(cur, { scale: 1, duration: .3 }); });
+        });
+      }
+
+      window.addEventListener('load', function () { ScrollTrigger.refresh(); });
+    });
+  </script>
+</body>
+</html>

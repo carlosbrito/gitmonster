@@ -1,0 +1,417 @@
+<!doctype html>
+<!-- Versão baseada na skill: landing-page de jezweb (https://skillselion.com/skills/jezweb/claude-skills/landing-page) — regras aplicadas: arquivo único com Tailwind via CDN (darkMode: 'class') e sem build; sem estilos inline (apenas classes); ordem nav fixa com CTA à direita → hero 60/40 (centralizado no mobile, h1 = proposta de valor) → recursos (6, em grid) → depoimentos (3, marcados como exemplo) → preço (só o plano Gratuito, destacado) → FAQ (6, <details>/<summary> + JSON-LD FAQPage) → footer; paleta slate + primário #1E40AF + acento #F59E0B; dark mode com toggle de 3 estados (sistema/claro/escuro) salvo em localStorage com try/catch; contraste AA 4,5:1, hierarquia h1→h2→h3 sem pulos, skip link; meta OG + Twitter + canonical + JSON-LD SoftwareApplication (no lugar de LocalBusiness). A logo é recortada da folha de marca assets/logo.png via classes (overflow + posicionamento). -->
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GitMonster — cliente Git desktop gratuito com grafo de commits para Windows</title>
+  <meta name="description" content="GitMonster é um cliente Git desktop gratuito para Windows x64: grafo de commits rápido, stage por hunk, editor de conflitos, rebase interativo, desfazer pelo reflog e IA opcional com a sua própria chave.">
+  <!-- Substituir pela URL final publicada da landing page -->
+  <link rel="canonical" href="https://github.com/carlosbrito/gitmonster-releases">
+  <meta name="theme-color" content="#1E40AF">
+  <link rel="icon" type="image/png" href="assets/logo.png">
+
+  <!-- Open Graph -->
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="pt_BR">
+  <meta property="og:site_name" content="GitMonster">
+  <meta property="og:title" content="GitMonster — cliente Git desktop gratuito para Windows">
+  <meta property="og:description" content="Grafo de commits que processa 50 mil commits em ~40 ms, stage por hunk, editor de conflitos e desfazer pelo reflog. Grátis.">
+  <meta property="og:url" content="https://github.com/carlosbrito/gitmonster-releases">
+  <!-- og:image deve ser absoluta ao publicar -->
+  <meta property="og:image" content="assets/logo.png">
+  <meta property="og:image:alt" content="Logo do GitMonster: três pistas de grafo verdes com nós de commit">
+
+  <!-- Twitter -->
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="GitMonster — cliente Git desktop gratuito para Windows">
+  <meta name="twitter:description" content="Grafo de commits rápido, stage por hunk, editor de conflitos, rebase interativo e desfazer pelo reflog.">
+  <meta name="twitter:image" content="assets/logo.png">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+
+  <!-- Aplica o tema antes da pintura para evitar flash -->
+  <script>
+    (function () {
+      var pref = 'system';
+      try { pref = localStorage.getItem('gm-theme') || 'system'; } catch (e) {}
+      var dark = pref === 'dark' || (pref === 'system' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+      if (dark) document.documentElement.classList.add('dark');
+    })();
+  </script>
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            primary: { DEFAULT: '#1E40AF', 50: '#EFF6FF', 100: '#DBEAFE', 300: '#93C5FD', 400: '#60A5FA', 700: '#1D4ED8', 800: '#1E40AF', 900: '#1E3A8A' },
+            accent: { DEFAULT: '#F59E0B', 300: '#FCD34D', 400: '#FBBF24', 600: '#D97706', 800: '#92400E' }
+          },
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'ui-sans-serif', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'ui-monospace', 'monospace']
+          }
+        }
+      }
+    };
+  </script>
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "GitMonster",
+    "applicationCategory": "DeveloperApplication",
+    "operatingSystem": "Windows x64",
+    "softwareVersion": "0.1.6",
+    "description": "Cliente Git desktop local para Windows x64, com grafo de commits, stage por hunk, editor de conflitos, rebase interativo, desfazer pelo reflog e IA opcional com a sua própria chave.",
+    "downloadUrl": "https://github.com/carlosbrito/gitmonster-releases/releases/latest",
+    "inLanguage": "pt-BR",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "BRL" }
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      { "@type": "Question", "name": "O GitMonster é gratuito?", "acceptedAnswer": { "@type": "Answer", "text": "Sim. O GitMonster é gratuito. A versão atual é a 0.1.6." } },
+      { "@type": "Question", "name": "Quais sistemas operacionais são suportados?", "acceptedAnswer": { "@type": "Answer", "text": "Windows x64. O download é um instalador NSIS chamado GitMonster-Setup-<versão>.exe." } },
+      { "@type": "Question", "name": "Por que o Windows mostra \"O Windows protegeu o computador\"?", "acceptedAnswer": { "@type": "Answer", "text": "O instalador ainda não é assinado. Na primeira instalação clique em Mais informações e depois em Executar assim mesmo." } },
+      { "@type": "Question", "name": "Preciso ter o Git instalado?", "acceptedAnswer": { "@type": "Answer", "text": "Sim. O GitMonster usa o git do sistema, que precisa estar no PATH. As credenciais continuam com o Git Credential Manager." } },
+      { "@type": "Question", "name": "A IA envia meu código para algum lugar?", "acceptedAnswer": { "@type": "Answer", "text": "A IA vem desligada por padrão e usa a sua própria chave (Anthropic, OpenAI, Gemini ou Ollama/compatível OpenAI). Não há telemetria, o app pede consentimento antes do primeiro envio e a resposta nunca é aplicada sozinha." } },
+      { "@type": "Question", "name": "Como o GitMonster se atualiza?", "acceptedAnswer": { "@type": "Answer", "text": "Ele verifica novas versões ao abrir e a cada 6 horas, apenas avisa, e só baixa quando você pede." } }
+    ]
+  }
+  </script>
+</head>
+<body class="bg-white text-slate-800 antialiased font-sans dark:bg-slate-950 dark:text-slate-200">
+  <a href="#conteudo" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[60] focus:rounded-md focus:bg-accent focus:px-4 focus:py-2 focus:font-semibold focus:text-slate-900">Pular para o conteúdo</a>
+
+  <!-- NAV FIXA -->
+  <header class="fixed inset-x-0 top-0 z-50 border-b border-slate-200/80 bg-white/90 backdrop-blur dark:border-slate-800 dark:bg-slate-950/90">
+    <nav class="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6" aria-label="Principal">
+      <a href="#topo" class="flex items-center gap-2.5 rounded-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+        <span class="relative block h-9 w-9 shrink-0 overflow-hidden rounded-lg">
+          <img src="assets/logo.png" alt="" class="absolute left-[-575%] top-[-222%] w-[810%] max-w-none">
+        </span>
+        <span class="text-lg font-extrabold tracking-tight text-slate-900 dark:text-white">GitMonster</span>
+      </a>
+      <ul class="hidden items-center gap-7 text-sm font-medium md:flex">
+        <li><a class="text-slate-600 hover:text-primary dark:text-slate-300 dark:hover:text-primary-300" href="#recursos">Recursos</a></li>
+        <li><a class="text-slate-600 hover:text-primary dark:text-slate-300 dark:hover:text-primary-300" href="#preco">Preço</a></li>
+        <li><a class="text-slate-600 hover:text-primary dark:text-slate-300 dark:hover:text-primary-300" href="#faq">FAQ</a></li>
+      </ul>
+      <div class="flex items-center gap-2">
+        <button id="theme-toggle" type="button" class="inline-flex h-10 items-center gap-2 rounded-lg border border-slate-300 px-3 text-sm font-medium text-slate-700 hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800" aria-label="Tema: sistema. Clique para mudar.">
+          <svg data-icon="system" class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>
+          <svg data-icon="light" class="hidden h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+          <svg data-icon="dark" class="hidden h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+          <span id="theme-label" class="hidden sm:inline">Sistema</span>
+        </button>
+        <a href="https://github.com/carlosbrito/gitmonster-releases/releases/latest" class="inline-flex h-10 items-center rounded-lg bg-primary px-4 text-sm font-semibold text-white shadow-sm hover:bg-primary-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">Baixar grátis</a>
+      </div>
+    </nav>
+  </header>
+
+  <main id="conteudo" tabindex="-1">
+    <!-- HERO 60/40 -->
+    <section id="topo" class="relative overflow-hidden pt-28 pb-20 sm:pt-32 lg:pb-28" aria-labelledby="hero-titulo">
+      <div class="absolute inset-x-0 top-0 -z-10 h-[520px] bg-gradient-to-b from-primary-50 to-white dark:from-slate-900 dark:to-slate-950" aria-hidden="true"></div>
+      <div class="mx-auto grid max-w-6xl items-center gap-12 px-4 sm:px-6 lg:grid-cols-5">
+        <div class="text-center lg:col-span-3 lg:text-left">
+          <p class="inline-flex items-center gap-2 rounded-full border border-accent/50 bg-accent/10 px-3 py-1 text-xs font-semibold text-accent-800 dark:text-accent-300">
+            <span class="h-2 w-2 rounded-full bg-accent" aria-hidden="true"></span> Versão 0.1.6 · Windows x64 · Gratuito
+          </p>
+          <h1 id="hero-titulo" class="mt-5 text-4xl font-extrabold leading-tight tracking-tight text-slate-900 sm:text-5xl lg:text-6xl dark:text-white">
+            Enxergue todo o histórico do seu repositório e opere o Git <span class="text-primary dark:text-primary-300">sem medo de errar</span>.
+          </h1>
+          <p class="mx-auto mt-6 max-w-xl text-lg leading-relaxed text-slate-600 lg:mx-0 dark:text-slate-300">
+            Um cliente Git desktop local com grafo de commits rápido, stage por hunk, editor de conflitos e desfazer pelo reflog. Usa o <code class="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[0.9em] text-slate-800 dark:bg-slate-800 dark:text-slate-100">git</code> do seu sistema — nada de mágica escondida.
+          </p>
+          <div class="mt-8 flex flex-col items-center gap-3 sm:flex-row sm:justify-center lg:justify-start">
+            <a href="https://github.com/carlosbrito/gitmonster-releases/releases/latest" class="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-primary px-6 py-3.5 text-base font-semibold text-white shadow-lg shadow-primary/25 hover:bg-primary-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:w-auto">
+              <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3v12m0 0l-5-5m5 5l5-5M4 21h16"/></svg>
+              Baixar para Windows
+            </a>
+            <a href="#recursos" class="inline-flex w-full items-center justify-center rounded-xl border border-slate-300 px-6 py-3.5 text-base font-semibold text-slate-800 hover:border-primary hover:text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:w-auto dark:border-slate-700 dark:text-slate-100 dark:hover:border-primary-300 dark:hover:text-primary-300">Ver recursos</a>
+          </div>
+          <p class="mt-4 text-sm text-slate-500 dark:text-slate-400">Requer Git no <code class="font-mono">PATH</code>. Instalador NSIS <code class="font-mono">GitMonster-Setup-0.1.6.exe</code>.</p>
+        </div>
+
+        <!-- Ilustração do grafo (40%) -->
+        <figure class="lg:col-span-2">
+          <div class="mx-auto max-w-md overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl shadow-slate-900/10 dark:border-slate-800 dark:bg-slate-900 dark:shadow-black/40">
+            <div class="flex items-center gap-1.5 border-b border-slate-200 px-4 py-2.5 dark:border-slate-800" aria-hidden="true">
+              <span class="h-2.5 w-2.5 rounded-full bg-slate-300 dark:bg-slate-700"></span>
+              <span class="h-2.5 w-2.5 rounded-full bg-slate-300 dark:bg-slate-700"></span>
+              <span class="h-2.5 w-2.5 rounded-full bg-slate-300 dark:bg-slate-700"></span>
+              <span class="ml-3 font-mono text-[11px] text-slate-500 dark:text-slate-400">meu-projeto — main</span>
+            </div>
+            <svg viewBox="0 0 400 300" class="block w-full font-mono" role="img" aria-labelledby="grafo-titulo">
+              <title id="grafo-titulo">Ilustração do grafo do GitMonster com colunas BRANCH/TAG, GRAPH e COMMIT MESSAGE, três pistas coloridas, um merge e o anel do HEAD.</title>
+              <g class="fill-slate-500 dark:fill-slate-400" font-size="9" font-weight="600" letter-spacing=".08em">
+                <text x="12" y="20">BRANCH/TAG</text><text x="118" y="20">GRAPH</text><text x="200" y="20">COMMIT MESSAGE</text>
+              </g>
+              <line x1="0" y1="30" x2="400" y2="30" class="stroke-slate-200 dark:stroke-slate-800"/>
+              <!-- pistas -->
+              <path d="M130 50 V280" stroke="#1E40AF" stroke-width="3" fill="none" class="dark:stroke-primary-400"/>
+              <path d="M130 200 C130 180 155 180 155 160 V90 C155 75 130 75 130 60" stroke="#F59E0B" stroke-width="3" fill="none"/>
+              <path d="M130 250 C130 235 180 235 180 215 V130" stroke="#0F766E" stroke-width="3" fill="none" class="dark:stroke-teal-400"/>
+              <!-- linha WIP -->
+              <g font-size="10">
+                <rect x="200" y="42" width="190" height="18" rx="3" class="fill-slate-100 dark:fill-slate-800"/>
+                <text x="208" y="55" class="fill-slate-600 dark:fill-slate-300">// WIP</text>
+              </g>
+              <circle cx="130" cy="51" r="5" fill="none" stroke-dasharray="2 2" class="stroke-slate-400"/>
+              <!-- commits -->
+              <g font-size="10" class="fill-slate-800 dark:fill-slate-100">
+                <circle cx="130" cy="80" r="8" fill="none" stroke="#F59E0B" stroke-width="2.5"/>
+                <circle cx="130" cy="80" r="5" class="fill-primary dark:fill-primary-400"/>
+                <rect x="200" y="74" width="3" height="12" class="fill-primary dark:fill-primary-400"/>
+                <text x="210" y="84">Merge feature/conflitos</text>
+                <circle cx="155" cy="110" r="5" fill="#F59E0B"/>
+                <rect x="200" y="104" width="3" height="12" fill="#F59E0B"/>
+                <text x="210" y="114">Editor de conflitos por bloco</text>
+                <circle cx="180" cy="140" r="5" class="fill-teal-700 dark:fill-teal-400"/>
+                <rect x="200" y="134" width="3" height="12" class="fill-teal-700 dark:fill-teal-400"/>
+                <text x="210" y="144">Diff lado a lado</text>
+                <circle cx="130" cy="170" r="5" class="fill-primary dark:fill-primary-400"/>
+                <rect x="200" y="164" width="3" height="12" class="fill-primary dark:fill-primary-400"/>
+                <text x="210" y="174">Desfazer pelo reflog</text>
+                <circle cx="130" cy="230" r="5" class="fill-primary dark:fill-primary-400"/>
+                <rect x="200" y="224" width="3" height="12" class="fill-primary dark:fill-primary-400"/>
+                <text x="210" y="234">Grafo virtualizado</text>
+                <circle cx="130" cy="270" r="5" class="fill-primary dark:fill-primary-400"/>
+                <rect x="200" y="264" width="3" height="12" class="fill-primary dark:fill-primary-400"/>
+                <text x="210" y="274">Commit inicial</text>
+              </g>
+              <g font-size="9" class="fill-slate-500 dark:fill-slate-400">
+                <text x="210" y="96">você · agora</text><text x="210" y="126">você · 2 h</text>
+                <text x="210" y="156">ana · 5 h</text><text x="210" y="186">você · ontem</text>
+              </g>
+              <!-- etiquetas -->
+              <g font-size="9" font-weight="600">
+                <rect x="10" y="71" width="62" height="18" rx="4" class="fill-primary dark:fill-primary-400"/>
+                <text x="18" y="84" class="fill-white dark:fill-slate-950">▣ main</text>
+                <line x1="72" y1="80" x2="122" y2="80" class="stroke-primary dark:stroke-primary-400" stroke-width="1.5"/>
+                <rect x="10" y="101" width="92" height="18" rx="4" class="fill-accent-300"/>
+                <text x="18" y="114" class="fill-slate-900">☁ origin/conf…</text>
+                <line x1="102" y1="110" x2="150" y2="110" stroke="#D97706" stroke-width="1.5"/>
+                <rect x="10" y="221" width="54" height="18" rx="4" class="fill-slate-200 dark:fill-slate-700"/>
+                <text x="18" y="234" class="fill-slate-800 dark:fill-slate-100">v0.1.5</text>
+                <line x1="64" y1="230" x2="125" y2="230" class="stroke-slate-400" stroke-width="1.5"/>
+              </g>
+            </svg>
+          </div>
+          <figcaption class="mt-3 text-center text-sm text-slate-500 dark:text-slate-400">Ilustração. O algoritmo de pistas processa <strong class="font-semibold text-slate-700 dark:text-slate-200">50 mil commits em ~40 ms</strong>.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <!-- RECURSOS -->
+    <section id="recursos" class="scroll-mt-20 border-t border-slate-200 bg-slate-50 py-20 dark:border-slate-800 dark:bg-slate-900/50" aria-labelledby="recursos-titulo">
+      <div class="mx-auto max-w-6xl px-4 sm:px-6">
+        <div class="mx-auto max-w-2xl text-center">
+          <p class="text-sm font-semibold uppercase tracking-wider text-primary dark:text-primary-300">Recursos</p>
+          <h2 id="recursos-titulo" class="mt-2 text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl dark:text-white">Tudo o que você faz no terminal, com visão do grafo</h2>
+          <p class="mt-4 text-lg text-slate-600 dark:text-slate-300">E o Monitor mostra cada comando <code class="font-mono">git</code> executado, pronto para colar no terminal.</p>
+        </div>
+        <ul class="mt-14 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          <li class="rounded-2xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
+            <span class="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10 text-primary dark:bg-primary-400/15 dark:text-primary-300" aria-hidden="true">
+              <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="6" cy="5" r="2"/><circle cx="6" cy="19" r="2"/><circle cx="18" cy="9" r="2"/><path d="M6 7v10M18 11c0 4-6 3-12 6"/></svg>
+            </span>
+            <h3 class="mt-4 text-lg font-bold text-slate-900 dark:text-white">Grafo de commits rápido</h3>
+            <p class="mt-2 leading-relaxed text-slate-600 dark:text-slate-300">Três colunas — BRANCH/TAG, GRAPH e COMMIT MESSAGE — com pistas coloridas, merges e anel no HEAD. Canvas virtualizado e paginação automática.</p>
+          </li>
+          <li class="rounded-2xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
+            <span class="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10 text-primary dark:bg-primary-400/15 dark:text-primary-300" aria-hidden="true">
+              <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+            </span>
+            <h3 class="mt-4 text-lg font-bold text-slate-900 dark:text-white">Arraste para mesclar</h3>
+            <p class="mt-2 leading-relaxed text-slate-600 dark:text-slate-300">Solte uma branch sobre outra e escolha merge ou rebase. Duplo clique na etiqueta faz checkout.</p>
+          </li>
+          <li class="rounded-2xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
+            <span class="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10 text-primary dark:bg-primary-400/15 dark:text-primary-300" aria-hidden="true">
+              <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h10M4 18h7"/></svg>
+            </span>
+            <h3 class="mt-4 text-lg font-bold text-slate-900 dark:text-white">Stage por hunk e diff claro</h3>
+            <p class="mt-2 leading-relaxed text-slate-600 dark:text-slate-300">Stage/unstage por arquivo ou por hunk, descartar, commit e amend. Diff unificado ou lado a lado com destaque de sintaxe.</p>
+          </li>
+          <li class="rounded-2xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
+            <span class="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10 text-primary dark:bg-primary-400/15 dark:text-primary-300" aria-hidden="true">
+              <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 3v6a4 4 0 0 0 8 0V3M12 13v8"/></svg>
+            </span>
+            <h3 class="mt-4 text-lg font-bold text-slate-900 dark:text-white">Conflitos sem sofrimento</h3>
+            <p class="mt-2 leading-relaxed text-slate-600 dark:text-slate-300">Por bloco, escolha nosso, deles, ambos ou edite à mão. Uma seção própria mostra quantos conflitos faltam.</p>
+          </li>
+          <li class="rounded-2xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
+            <span class="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10 text-primary dark:bg-primary-400/15 dark:text-primary-300" aria-hidden="true">
+              <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>
+            </span>
+            <h3 class="mt-4 text-lg font-bold text-slate-900 dark:text-white">Desfazer e refazer</h3>
+            <p class="mt-2 leading-relaxed text-slate-600 dark:text-slate-300">Desfaça a última operação — commit, amend, merge, pull, cherry-pick, revert, reset ou checkout — pelo reflog. Rebase interativo incluso.</p>
+          </li>
+          <li class="rounded-2xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
+            <span class="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-accent/15 text-accent-800 dark:text-accent-300" aria-hidden="true">
+              <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/></svg>
+            </span>
+            <h3 class="mt-4 text-lg font-bold text-slate-900 dark:text-white">IA com a sua própria chave</h3>
+            <p class="mt-2 leading-relaxed text-slate-600 dark:text-slate-300">Anthropic, OpenAI, Gemini ou Ollama: mensagens de commit, explicação de alterações, PRs e conflitos. Desligada por padrão, sem telemetria.</p>
+          </li>
+        </ul>
+        <p class="mt-10 text-center text-sm text-slate-600 dark:text-slate-400">Também: abas com sessão restaurada, histórico do arquivo e blame, busca Ctrl+F, Pull Requests do GitHub, fetch <code class="font-mono">--prune</code> e push <code class="font-mono">--force-with-lease</code>.</p>
+      </div>
+    </section>
+
+    <!-- DEPOIMENTOS (EXEMPLO) -->
+    <section id="depoimentos" class="py-20" aria-labelledby="depoimentos-titulo">
+      <div class="mx-auto max-w-6xl px-4 sm:px-6">
+        <div class="mx-auto max-w-2xl text-center">
+          <h2 id="depoimentos-titulo" class="text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl dark:text-white">O que dizem os usuários</h2>
+          <p class="mt-3 text-sm text-slate-500 dark:text-slate-400">Os cartões abaixo são modelos de layout e ainda não contêm depoimentos reais.</p>
+        </div>
+        <div class="mt-12 grid gap-6 md:grid-cols-3">
+          <figure class="flex flex-col rounded-2xl border border-dashed border-slate-300 p-6 dark:border-slate-700">
+            <p class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Exemplo — substituir por depoimento real</p>
+            <blockquote class="mt-4 flex-1 leading-relaxed text-slate-700 dark:text-slate-300">“Texto do depoimento: o que mudou no dia a dia com o grafo e o stage por hunk.”</blockquote>
+            <figcaption class="mt-6 text-sm"><span class="font-semibold text-slate-900 dark:text-white">Nome da pessoa</span><br><span class="text-slate-500 dark:text-slate-400">Cargo, empresa</span></figcaption>
+          </figure>
+          <figure class="flex flex-col rounded-2xl border border-dashed border-slate-300 p-6 dark:border-slate-700">
+            <p class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Exemplo — substituir por depoimento real</p>
+            <blockquote class="mt-4 flex-1 leading-relaxed text-slate-700 dark:text-slate-300">“Texto do depoimento: como o editor de conflitos e o desfazer ajudaram numa situação difícil.”</blockquote>
+            <figcaption class="mt-6 text-sm"><span class="font-semibold text-slate-900 dark:text-white">Nome da pessoa</span><br><span class="text-slate-500 dark:text-slate-400">Cargo, empresa</span></figcaption>
+          </figure>
+          <figure class="flex flex-col rounded-2xl border border-dashed border-slate-300 p-6 dark:border-slate-700">
+            <p class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Exemplo — substituir por depoimento real</p>
+            <blockquote class="mt-4 flex-1 leading-relaxed text-slate-700 dark:text-slate-300">“Texto do depoimento: a confiança de ver no Monitor os comandos git que o app executa.”</blockquote>
+            <figcaption class="mt-6 text-sm"><span class="font-semibold text-slate-900 dark:text-white">Nome da pessoa</span><br><span class="text-slate-500 dark:text-slate-400">Cargo, empresa</span></figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <!-- PREÇO -->
+    <section id="preco" class="scroll-mt-20 border-t border-slate-200 bg-slate-50 py-20 dark:border-slate-800 dark:bg-slate-900/50" aria-labelledby="preco-titulo">
+      <div class="mx-auto max-w-6xl px-4 sm:px-6">
+        <div class="mx-auto max-w-2xl text-center">
+          <p class="text-sm font-semibold uppercase tracking-wider text-primary dark:text-primary-300">Preço</p>
+          <h2 id="preco-titulo" class="mt-2 text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl dark:text-white">Um plano só. E ele é grátis.</h2>
+        </div>
+        <div class="mx-auto mt-12 max-w-md rounded-3xl border-2 border-primary bg-white p-8 shadow-xl shadow-primary/10 dark:border-primary-400 dark:bg-slate-900">
+          <div class="flex items-center justify-between">
+            <h3 class="text-xl font-bold text-slate-900 dark:text-white">Gratuito</h3>
+            <span class="rounded-full bg-accent px-3 py-1 text-xs font-bold text-slate-900">Todos os recursos</span>
+          </div>
+          <p class="mt-4 flex items-baseline gap-2"><span class="text-5xl font-extrabold tracking-tight text-slate-900 dark:text-white">R$ 0</span><span class="text-slate-500 dark:text-slate-400">para sempre nesta versão</span></p>
+          <ul class="mt-8 space-y-3 text-slate-700 dark:text-slate-300">
+            <li class="flex gap-3"><svg class="mt-0.5 h-5 w-5 shrink-0 text-primary dark:text-primary-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>Grafo, diff, stage por hunk e editor de conflitos</li>
+            <li class="flex gap-3"><svg class="mt-0.5 h-5 w-5 shrink-0 text-primary dark:text-primary-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>Rebase interativo, cherry-pick, stash e desfazer pelo reflog</li>
+            <li class="flex gap-3"><svg class="mt-0.5 h-5 w-5 shrink-0 text-primary dark:text-primary-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>Pull Requests do GitHub com token criptografado</li>
+            <li class="flex gap-3"><svg class="mt-0.5 h-5 w-5 shrink-0 text-primary dark:text-primary-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>IA opcional com a sua chave (você paga só ao seu provedor)</li>
+          </ul>
+          <a href="https://github.com/carlosbrito/gitmonster-releases/releases/latest" class="mt-8 flex w-full items-center justify-center rounded-xl bg-primary px-6 py-3.5 font-semibold text-white hover:bg-primary-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">Baixar a versão 0.1.6</a>
+          <p class="mt-4 text-center text-xs text-slate-500 dark:text-slate-400">Windows x64 · requer Git no PATH</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- FAQ -->
+    <section id="faq" class="scroll-mt-20 py-20" aria-labelledby="faq-titulo">
+      <div class="mx-auto max-w-3xl px-4 sm:px-6">
+        <h2 id="faq-titulo" class="text-center text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl dark:text-white">Perguntas frequentes</h2>
+        <div class="mt-10 divide-y divide-slate-200 rounded-2xl border border-slate-200 dark:divide-slate-800 dark:border-slate-800">
+          <details class="group p-5">
+            <summary class="flex cursor-pointer list-none items-center justify-between gap-4 font-semibold text-slate-900 dark:text-white [&::-webkit-details-marker]:hidden">O GitMonster é gratuito?<span class="text-primary transition group-open:rotate-45 dark:text-primary-300" aria-hidden="true">+</span></summary>
+            <p class="mt-3 leading-relaxed text-slate-600 dark:text-slate-300">Sim. O GitMonster é gratuito. A versão atual é a 0.1.6.</p>
+          </details>
+          <details class="group p-5">
+            <summary class="flex cursor-pointer list-none items-center justify-between gap-4 font-semibold text-slate-900 dark:text-white [&::-webkit-details-marker]:hidden">Quais sistemas operacionais são suportados?<span class="text-primary transition group-open:rotate-45 dark:text-primary-300" aria-hidden="true">+</span></summary>
+            <p class="mt-3 leading-relaxed text-slate-600 dark:text-slate-300">Windows x64. O download é um instalador NSIS chamado <code class="font-mono">GitMonster-Setup-&lt;versão&gt;.exe</code>.</p>
+          </details>
+          <details class="group p-5">
+            <summary class="flex cursor-pointer list-none items-center justify-between gap-4 font-semibold text-slate-900 dark:text-white [&::-webkit-details-marker]:hidden">Por que o Windows mostra “O Windows protegeu o computador”?<span class="text-primary transition group-open:rotate-45 dark:text-primary-300" aria-hidden="true">+</span></summary>
+            <p class="mt-3 leading-relaxed text-slate-600 dark:text-slate-300">O instalador ainda não é assinado. Na primeira instalação clique em <strong>Mais informações</strong> e depois em <strong>Executar assim mesmo</strong>.</p>
+          </details>
+          <details class="group p-5">
+            <summary class="flex cursor-pointer list-none items-center justify-between gap-4 font-semibold text-slate-900 dark:text-white [&::-webkit-details-marker]:hidden">Preciso ter o Git instalado?<span class="text-primary transition group-open:rotate-45 dark:text-primary-300" aria-hidden="true">+</span></summary>
+            <p class="mt-3 leading-relaxed text-slate-600 dark:text-slate-300">Sim. O GitMonster usa o <code class="font-mono">git</code> do sistema, que precisa estar no <code class="font-mono">PATH</code>. As credenciais continuam com o Git Credential Manager.</p>
+          </details>
+          <details class="group p-5">
+            <summary class="flex cursor-pointer list-none items-center justify-between gap-4 font-semibold text-slate-900 dark:text-white [&::-webkit-details-marker]:hidden">A IA envia meu código para algum lugar?<span class="text-primary transition group-open:rotate-45 dark:text-primary-300" aria-hidden="true">+</span></summary>
+            <p class="mt-3 leading-relaxed text-slate-600 dark:text-slate-300">A IA vem desligada por padrão e usa a sua própria chave (Anthropic, OpenAI, Gemini ou Ollama/compatível OpenAI). Não há telemetria, o app pede consentimento antes do primeiro envio e a resposta nunca é aplicada sozinha.</p>
+          </details>
+          <details class="group p-5">
+            <summary class="flex cursor-pointer list-none items-center justify-between gap-4 font-semibold text-slate-900 dark:text-white [&::-webkit-details-marker]:hidden">Como o GitMonster se atualiza?<span class="text-primary transition group-open:rotate-45 dark:text-primary-300" aria-hidden="true">+</span></summary>
+            <p class="mt-3 leading-relaxed text-slate-600 dark:text-slate-300">Ele verifica novas versões ao abrir e a cada 6 horas, apenas avisa, e só baixa quando você pede.</p>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- CTA de fechamento -->
+    <section class="px-4 pb-20 sm:px-6" aria-labelledby="cta-titulo">
+      <div class="mx-auto max-w-6xl rounded-3xl bg-primary px-6 py-14 text-center sm:px-12">
+        <h2 id="cta-titulo" class="text-3xl font-extrabold tracking-tight text-white sm:text-4xl">Pronto para ver o seu histórico de outro jeito?</h2>
+        <p class="mx-auto mt-4 max-w-xl text-lg text-primary-100">Baixe, instale e abra o repositório que você já tem. Leva um minuto.</p>
+        <a href="https://github.com/carlosbrito/gitmonster-releases/releases/latest" class="mt-8 inline-flex items-center rounded-xl bg-accent px-7 py-3.5 text-base font-bold text-slate-900 hover:bg-accent-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">Baixar GitMonster grátis</a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="border-t border-slate-200 py-10 dark:border-slate-800">
+    <div class="mx-auto flex max-w-6xl flex-col items-center justify-between gap-6 px-4 text-sm text-slate-600 sm:px-6 md:flex-row dark:text-slate-400">
+      <div class="flex items-center gap-2.5">
+        <span class="relative block h-8 w-8 shrink-0 overflow-hidden rounded-lg">
+          <img src="assets/logo.png" alt="" class="absolute left-[-575%] top-[-222%] w-[810%] max-w-none">
+        </span>
+        <p><span class="font-semibold text-slate-900 dark:text-white">GitMonster</span> · cliente Git desktop para Windows x64 · v0.1.6</p>
+      </div>
+      <ul class="flex flex-wrap items-center justify-center gap-x-6 gap-y-2">
+        <li><a class="hover:text-primary dark:hover:text-primary-300" href="#recursos">Recursos</a></li>
+        <li><a class="hover:text-primary dark:hover:text-primary-300" href="#faq">FAQ</a></li>
+        <li><a class="hover:text-primary dark:hover:text-primary-300" href="https://github.com/carlosbrito/gitmonster-releases/releases/latest">Releases no GitHub</a></li>
+      </ul>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      var order = ['system', 'light', 'dark'];
+      var names = { system: 'Sistema', light: 'Claro', dark: 'Escuro' };
+      var btn = document.getElementById('theme-toggle');
+      var label = document.getElementById('theme-label');
+      var mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+      var pref = 'system';
+      try { pref = localStorage.getItem('gm-theme') || 'system'; } catch (e) {}
+      if (order.indexOf(pref) < 0) pref = 'system';
+
+      function apply() {
+        var dark = pref === 'dark' || (pref === 'system' && mq && mq.matches);
+        document.documentElement.classList.toggle('dark', !!dark);
+        label.textContent = names[pref];
+        btn.setAttribute('aria-label', 'Tema: ' + names[pref].toLowerCase() + '. Clique para mudar.');
+        btn.querySelectorAll('[data-icon]').forEach(function (el) {
+          el.classList.toggle('hidden', el.getAttribute('data-icon') !== pref);
+        });
+      }
+      btn.addEventListener('click', function () {
+        pref = order[(order.indexOf(pref) + 1) % order.length];
+        try { localStorage.setItem('gm-theme', pref); } catch (e) {}
+        apply();
+      });
+      if (mq) {
+        var onChange = function () { if (pref === 'system') apply(); };
+        if (mq.addEventListener) mq.addEventListener('change', onChange); else if (mq.addListener) mq.addListener(onChange);
+      }
+      apply();
+    })();
+  </script>
+</body>
+</html>

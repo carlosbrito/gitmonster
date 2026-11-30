@@ -1,0 +1,319 @@
+<!-- Versão baseada na skill: ecommerce-landing-page (https://skillselion.com/skills/nexscope-ai/ecommerce-skills/ecommerce-landing-page) — regras aplicadas: página no formato ficha de produto/vitrine (nome, "preço" Grátis, galeria ilustrada em SVG com miniaturas, especificações/requisitos, "o que vem na caixa"); botão "Baixar" proeminente acima da dobra com sinais de confiança colados (sem cadastro, sem telemetria, segurança, aviso do SmartScreen explicado); FAQ de objeções; barra de compra fixa no mobile; sem avaliações/estrelas/contagem de downloads inventadas; prefers-reduced-motion. -->
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GitMonster 0.1.6 para Windows — Grátis</title>
+<meta name="description" content="GitMonster: cliente Git para Windows x64 com grafo de commits, editor de conflitos e diff lado a lado. Grátis.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Outfit:wght@400;500;700&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#16141a; --card:#211e27; --card2:#2a2631; --ink:#f4efe8; --muted:#b1a9b8; --line:#3a3442;
+    --amber:#ffb547; --coral:#ff6f59; --teal:#4fd1c5; --violet:#a78bfa; --ok:#7ee08a;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{background:var(--bg);color:var(--ink);font-family:Outfit,system-ui,sans-serif;font-size:16.5px;line-height:1.55;overflow-x:hidden}
+  code{font-family:"Fira Code",monospace;font-size:.86em;color:var(--amber)}
+  a{color:var(--amber)}
+  .wrap{max-width:1180px;margin:0 auto;padding:0 18px}
+
+  .store{border-bottom:1px solid var(--line);background:#121016}
+  .store .wrap{display:flex;align-items:center;justify-content:space-between;height:60px}
+  .logo{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink);font-family:Fraunces,serif;font-weight:800;font-size:1.2rem}
+  .logo img{width:34px;height:34px;border-radius:8px}
+  .cart{font-size:.85rem;color:var(--muted)}
+  .crumbs{font-size:.82rem;color:var(--muted);padding:14px 0}
+  .crumbs span{color:var(--ink)}
+
+  .pdp{display:grid;grid-template-columns:1.25fr 1fr;gap:36px;align-items:start;padding-bottom:40px}
+  /* galeria */
+  .stage{background:var(--card);border:1px solid var(--line);border-radius:18px;aspect-ratio:16/11;display:grid;place-items:center;overflow:hidden;position:relative}
+  .stage svg{width:94%;height:auto}
+  .stage .tag{position:absolute;top:12px;left:12px;background:var(--coral);color:#1b0f0c;font-weight:700;font-size:.78rem;padding:3px 10px;border-radius:99px}
+  .slide{display:none;width:100%;place-items:center}
+  .slide.on{display:grid}
+  .thumbs{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:10px}
+  .thumbs button{background:var(--card);border:2px solid var(--line);border-radius:12px;padding:8px;color:var(--muted);font:inherit;font-size:.82rem;cursor:pointer;display:flex;flex-direction:column;gap:6px;align-items:center}
+  .thumbs button[aria-selected="true"]{border-color:var(--amber);color:var(--ink)}
+  .thumbs button:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+  .thumbs svg{width:100%;height:44px}
+
+  /* buy box */
+  .buy{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px;position:sticky;top:16px}
+  .brandline{font-size:.8rem;letter-spacing:.08em;text-transform:uppercase;color:var(--teal);font-weight:700}
+  h1{font-family:Fraunces,serif;font-weight:800;font-size:clamp(1.8rem,4.4vw,2.6rem);line-height:1.08;margin:6px 0 8px}
+  .tagline{color:var(--muted);margin:0 0 16px}
+  .price{display:flex;align-items:baseline;gap:12px;margin:0 0 4px}
+  .price b{font-family:Fraunces,serif;font-size:2.4rem;color:var(--amber)}
+  .price span{color:var(--muted);font-size:.9rem}
+  .variant{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 16px}
+  .variant span{border:2px solid var(--amber);border-radius:10px;padding:6px 12px;font-size:.88rem;font-weight:500}
+  .variant span.na{border-color:var(--line);color:#6f6877;text-decoration:line-through}
+  .btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;background:linear-gradient(180deg,var(--amber),#ff9a2e);color:#21140a;font-weight:700;font-size:1.15rem;text-decoration:none;padding:16px;border-radius:12px;min-height:56px;box-shadow:0 10px 24px -10px rgba(255,165,60,.7);transition:transform .15s}
+  .btn:hover{transform:translateY(-2px)}
+  .btn:focus-visible{outline:3px solid var(--teal);outline-offset:3px}
+  .assure{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:8px;font-size:.9rem}
+  .assure li{display:flex;gap:10px;align-items:flex-start}
+  .assure li::before{content:"";flex:none;width:18px;height:18px;margin-top:2px;border-radius:50%;background:var(--ok) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2316141a' stroke-width='3.5'%3E%3Cpath d='M5 12l5 5 9-10'/%3E%3C/svg%3E") center/11px no-repeat}
+  .note{margin-top:14px;padding:12px;border-radius:10px;background:var(--card2);font-size:.85rem;color:var(--muted)}
+  .note strong{color:var(--ink)}
+
+  section{padding:46px 0;border-top:1px solid var(--line)}
+  h2{font-family:Fraunces,serif;font-size:clamp(1.4rem,3vw,2rem);margin:0 0 18px}
+  .hl{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+  .hl div{background:var(--card);border-radius:14px;padding:16px;border-top:3px solid var(--teal)}
+  .hl div:nth-child(2){border-color:var(--coral)} .hl div:nth-child(3){border-color:var(--violet)} .hl div:nth-child(4){border-color:var(--amber)}
+  .hl h3{margin:0 0 4px;font-size:1rem}
+  .hl p{margin:0;color:var(--muted);font-size:.9rem}
+
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:28px}
+  table{width:100%;border-collapse:collapse;font-size:.94rem}
+  th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{color:var(--muted);font-weight:500;width:38%}
+  .box{list-style:none;margin:0;padding:0;columns:2;column-gap:20px;font-size:.93rem}
+  .box li{break-inside:avoid;padding:6px 0 6px 16px;position:relative}
+  .box li::before{content:"";position:absolute;left:0;top:14px;width:7px;height:7px;border-radius:2px;background:var(--amber)}
+
+  details{background:var(--card);border:1px solid var(--line);border-radius:12px;margin-bottom:10px}
+  summary{cursor:pointer;padding:14px 16px;font-weight:700;list-style:none;display:flex;justify-content:space-between;gap:10px}
+  summary::-webkit-details-marker{display:none}
+  summary::after{content:"+";color:var(--amber);font-size:1.3rem;line-height:1}
+  details[open] summary::after{content:"−"}
+  details p{margin:0;padding:0 16px 16px;color:var(--muted)}
+
+  footer{border-top:1px solid var(--line);padding:24px 0 90px;font-size:.82rem;color:var(--muted)}
+
+  .mbar{display:none}
+  @media (max-width:960px){
+    .pdp{display:flex;flex-direction:column;gap:20px}
+    .buy{position:static;order:-1}
+    .hl{grid-template-columns:1fr 1fr}
+    .two{grid-template-columns:1fr}
+  }
+  @media (max-width:600px){
+    .pdp{display:flex;flex-direction:column}
+    .buy{order:-1;padding:18px}
+    .price b{font-size:2rem}
+    .hl{grid-template-columns:1fr}
+    .box{columns:1}
+    .crumbs{padding:10px 0}
+    .mbar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:30;gap:12px;align-items:center;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:rgba(18,16,22,.97);border-top:1px solid var(--line);transform:translateY(110%);transition:transform .2s}
+    .mbar.show{transform:none}
+    .mbar .btn{min-height:48px;font-size:1rem;padding:12px}
+    .mbar b{font-family:Fraunces,serif;color:var(--amber);white-space:nowrap}
+  }
+  @media (prefers-reduced-motion:reduce){*{transition:none !important}}
+</style>
+</head>
+<body>
+<header class="store"><div class="wrap">
+  <a class="logo" href="#"><img src="assets/logo.png" alt="" width="34" height="34">GitMonster</a>
+  <span class="cart">Grátis · sem cadastro</span>
+</div></header>
+
+<main class="wrap">
+  <nav class="crumbs" aria-label="Trilha">Apps › Desenvolvimento › Clientes Git › <span>GitMonster</span></nav>
+
+  <div class="pdp">
+    <div class="gallery">
+      <div class="stage" aria-live="polite">
+        <span class="tag">Grafo de commits</span>
+        <!-- slide 1: grafo -->
+        <div class="slide on" id="s1" role="tabpanel" aria-label="Grafo de commits">
+          <svg viewBox="0 0 560 360" role="img" aria-label="Ilustração do grafo: etiquetas, pistas coloridas e mensagens">
+            <rect width="560" height="360" rx="14" fill="#1a1720"/>
+            <g font-family="Fira Code, monospace" font-size="10" fill="#7d7586"><text x="16" y="24">BRANCH/TAG</text><text x="140" y="24">GRAPH</text><text x="250" y="24">COMMIT MESSAGE</text></g>
+            <g fill="none" stroke-width="3.2" stroke-linecap="round">
+              <path d="M160 50 V340" stroke="#4fd1c5"/>
+              <path d="M160 90 C160 108 190 108 190 126 V250 C190 268 160 268 160 286" stroke="#ff6f59"/>
+              <path d="M190 160 C190 176 220 176 220 192 V212 C220 228 190 228 190 238" stroke="#a78bfa"/>
+            </g>
+            <circle cx="160" cy="50" r="6" fill="none" stroke="#4fd1c5" stroke-width="2" stroke-dasharray="3 2"/>
+            <g><circle cx="160" cy="90" r="7" fill="#4fd1c5"/><circle cx="160" cy="90" r="11.5" fill="none" stroke="#f4efe8" stroke-width="2"/>
+              <circle cx="190" cy="140" r="6" fill="#ff6f59"/><circle cx="220" cy="200" r="6" fill="#a78bfa"/><circle cx="190" cy="238" r="6" fill="#ff6f59"/>
+              <circle cx="160" cy="286" r="6" fill="#4fd1c5"/><circle cx="160" cy="326" r="6" fill="#4fd1c5"/></g>
+            <g font-family="Fira Code, monospace" font-size="11">
+              <rect x="12" y="80" width="84" height="20" rx="4" fill="#173b38"/><text x="20" y="94" fill="#4fd1c5">▣ main</text><line x1="96" y1="90" x2="148" y2="90" stroke="#4fd1c5"/>
+              <rect x="12" y="130" width="112" height="20" rx="4" fill="#4a211b"/><text x="20" y="144" fill="#ff9d8d">☁ origin/api</text><line x1="124" y1="140" x2="184" y2="140" stroke="#ff6f59"/>
+              <rect x="12" y="190" width="100" height="20" rx="4" fill="#2f2650"/><text x="20" y="204" fill="#c9b8ff">▣ fix/log</text><line x1="112" y1="200" x2="214" y2="200" stroke="#a78bfa"/>
+              <rect x="12" y="276" width="68" height="20" rx="4" fill="#4a3a17"/><text x="20" y="290" fill="#ffb547">v0.1.5</text><line x1="80" y1="286" x2="154" y2="286" stroke="#ffb547"/>
+            </g>
+            <g font-family="Outfit, sans-serif" font-size="13" fill="#e9e2ec">
+              <text x="250" y="54" fill="#8d8596" font-family="Fira Code, monospace">// WIP</text>
+              <rect x="242" y="82" width="3" height="16" fill="#4fd1c5"/><text x="252" y="94">Merge branch 'api'</text>
+              <rect x="242" y="132" width="3" height="16" fill="#ff6f59"/><text x="252" y="144">Paginação automática</text>
+              <rect x="242" y="192" width="3" height="16" fill="#a78bfa"/><text x="252" y="204">Oculta credenciais na URL</text>
+              <rect x="242" y="230" width="3" height="16" fill="#ff6f59"/><text x="252" y="242">Histórico do arquivo</text>
+              <rect x="242" y="278" width="3" height="16" fill="#4fd1c5"/><text x="252" y="290">chore: versão 0.1.5</text>
+              <rect x="242" y="318" width="3" height="16" fill="#4fd1c5"/><text x="252" y="330">Blame por linha</text>
+            </g>
+          </svg>
+        </div>
+        <!-- slide 2: conflitos -->
+        <div class="slide" id="s2" role="tabpanel" aria-label="Editor de conflitos">
+          <svg viewBox="0 0 560 360" role="img" aria-label="Ilustração do editor de conflitos com opções nosso, deles, ambos">
+            <rect width="560" height="360" rx="14" fill="#1a1720"/>
+            <rect x="16" y="16" width="528" height="34" rx="8" fill="#2a2631"/>
+            <text x="30" y="38" font-family="Outfit, sans-serif" font-size="13" fill="#f4efe8">Conflitos <tspan fill="#ff6f59" font-weight="700">2 restantes</tspan> · src/app.ts</text>
+            <g font-family="Fira Code, monospace" font-size="12">
+              <rect x="16" y="66" width="258" height="130" rx="8" fill="#173b38"/><text x="28" y="88" fill="#4fd1c5">NOSSO (HEAD)</text>
+              <text x="28" y="116" fill="#d7f5f2">const limite = 50;</text><text x="28" y="138" fill="#d7f5f2">paginar(limite);</text>
+              <rect x="286" y="66" width="258" height="130" rx="8" fill="#4a211b"/><text x="298" y="88" fill="#ff9d8d">DELES (feat/api)</text>
+              <text x="298" y="116" fill="#ffe1dc">const limite = 100;</text><text x="298" y="138" fill="#ffe1dc">paginar(limite, true);</text>
+            </g>
+            <g font-family="Outfit, sans-serif" font-size="13" font-weight="700">
+              <rect x="16" y="214" width="120" height="36" rx="8" fill="#4fd1c5"/><text x="46" y="237" fill="#10201f">Nosso</text>
+              <rect x="146" y="214" width="120" height="36" rx="8" fill="#ff6f59"/><text x="182" y="237" fill="#1b0f0c">Deles</text>
+              <rect x="276" y="214" width="120" height="36" rx="8" fill="#a78bfa"/><text x="308" y="237" fill="#1a1230">Ambos</text>
+              <rect x="406" y="214" width="138" height="36" rx="8" fill="none" stroke="#b1a9b8"/><text x="428" y="237" fill="#f4efe8">Editar à mão</text>
+            </g>
+            <rect x="16" y="268" width="528" height="74" rx="8" fill="#2a2631"/>
+            <text x="30" y="294" font-family="Outfit, sans-serif" font-size="12.5" fill="#b1a9b8">IA opcional (sua chave): sugere resolução por bloco com confiança.</text>
+            <text x="30" y="318" font-family="Outfit, sans-serif" font-size="12.5" fill="#b1a9b8">Nada é aplicado sem você confirmar.</text>
+          </svg>
+        </div>
+        <!-- slide 3: diff -->
+        <div class="slide" id="s3" role="tabpanel" aria-label="Diff lado a lado e stage por hunk">
+          <svg viewBox="0 0 560 360" role="img" aria-label="Ilustração do diff lado a lado com stage por hunk">
+            <rect width="560" height="360" rx="14" fill="#1a1720"/>
+            <rect x="16" y="16" width="528" height="34" rx="8" fill="#2a2631"/>
+            <text x="30" y="38" font-family="Outfit, sans-serif" font-size="13" fill="#f4efe8">Diff lado a lado · grafo.ts</text>
+            <rect x="420" y="22" width="114" height="22" rx="6" fill="#ffb547"/><text x="432" y="37" font-family="Outfit, sans-serif" font-size="12" font-weight="700" fill="#21140a">Stage do hunk</text>
+            <g font-family="Fira Code, monospace" font-size="12">
+              <rect x="16" y="64" width="260" height="280" rx="8" fill="#211e27"/><rect x="284" y="64" width="260" height="280" rx="8" fill="#211e27"/>
+              <text x="28" y="90" fill="#7d7586">12</text><text x="54" y="90" fill="#e9e2ec">function pistas(c) {</text>
+              <rect x="20" y="102" width="252" height="22" fill="#4a211b"/><text x="28" y="118" fill="#7d7586">13</text><text x="54" y="118" fill="#ff9d8d">- for (const x of c)</text>
+              <text x="28" y="146" fill="#7d7586">14</text><text x="54" y="146" fill="#e9e2ec">  ...</text>
+              <text x="296" y="90" fill="#7d7586">12</text><text x="322" y="90" fill="#e9e2ec">function pistas(c) {</text>
+              <rect x="288" y="102" width="252" height="22" fill="#173b38"/><text x="296" y="118" fill="#7d7586">13</text><text x="322" y="118" fill="#8ef0e6">+ for (let i = 0;</text>
+              <rect x="288" y="126" width="252" height="22" fill="#173b38"/><text x="296" y="142" fill="#7d7586">14</text><text x="322" y="142" fill="#8ef0e6">+   i &lt; c.length; i++)</text>
+              <text x="296" y="170" fill="#7d7586">15</text><text x="322" y="170" fill="#e9e2ec">  ...</text>
+            </g>
+          </svg>
+        </div>
+      </div>
+      <div class="thumbs" role="tablist" aria-label="Galeria">
+        <button role="tab" aria-selected="true" aria-controls="s1" data-label="Grafo de commits"><svg viewBox="0 0 100 44" aria-hidden="true"><path d="M20 4V40M20 12c0 6 12 6 12 12v6c0 6-12 6-12 10" stroke="#4fd1c5" stroke-width="3" fill="none"/><circle cx="20" cy="12" r="4" fill="#4fd1c5"/><circle cx="32" cy="24" r="4" fill="#ff6f59"/><rect x="44" y="10" width="46" height="4" rx="2" fill="#5a5363"/><rect x="44" y="22" width="36" height="4" rx="2" fill="#5a5363"/><rect x="44" y="34" width="40" height="4" rx="2" fill="#5a5363"/></svg>Grafo</button>
+        <button role="tab" aria-selected="false" aria-controls="s2" data-label="Editor de conflitos"><svg viewBox="0 0 100 44" aria-hidden="true"><rect x="6" y="6" width="42" height="32" rx="4" fill="#173b38"/><rect x="52" y="6" width="42" height="32" rx="4" fill="#4a211b"/></svg>Conflitos</button>
+        <button role="tab" aria-selected="false" aria-controls="s3" data-label="Diff e stage por hunk"><svg viewBox="0 0 100 44" aria-hidden="true"><rect x="6" y="6" width="42" height="32" rx="4" fill="#211e27"/><rect x="52" y="6" width="42" height="32" rx="4" fill="#211e27"/><rect x="8" y="16" width="38" height="5" fill="#ff6f59"/><rect x="54" y="16" width="38" height="5" fill="#4fd1c5"/><rect x="54" y="24" width="38" height="5" fill="#4fd1c5"/></svg>Diff</button>
+      </div>
+    </div>
+
+    <aside class="buy" id="comprar" aria-labelledby="pname">
+      <div class="brandline">Cliente Git desktop</div>
+      <h1 id="pname">GitMonster 0.1.6</h1>
+      <p class="tagline">Grafo de commits colorido, conflitos resolvidos bloco a bloco e desfazer pelo reflog. Para Windows.</p>
+      <div class="price"><b>Grátis</b><span>sem plano pago, sem cadastro</span></div>
+      <div class="variant" aria-label="Plataformas">
+        <span>Windows x64</span><span class="na" title="Ainda não disponível">macOS</span><span class="na" title="Ainda não disponível">Linux</span>
+      </div>
+      <a class="btn" id="cta" href="https://github.com/carlosbrito/gitmonster-releases/releases/latest" data-event="pdp_download_click">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 20h16"/></svg>
+        Baixar para Windows
+      </a>
+      <ul class="assure">
+        <li>Instalador <code>GitMonster-Setup-0.1.6.exe</code> via GitHub Releases</li>
+        <li>Sem telemetria; IA desligada por padrão</li>
+        <li>Tokens e chaves só criptografados (DPAPI)</li>
+        <li>Avisa de novas versões, baixa só quando você pede</li>
+      </ul>
+      <div class="note"><strong>Requer Git no PATH.</strong> Na 1ª instalação o Windows pode mostrar “O Windows protegeu o computador” (instalador não assinado): <em>Mais informações → Executar assim mesmo</em>.</div>
+    </aside>
+  </div>
+
+  <section aria-labelledby="h-dest">
+    <h2 id="h-dest">Destaques</h2>
+    <div class="hl">
+      <div><h3>50 mil commits em ~40 ms</h3><p>Algoritmo de pistas rápido, canvas virtualizado e paginação automática.</p></div>
+      <div><h3>Arrastar para mesclar</h3><p>Solte uma branch sobre outra e escolha merge ou rebase.</p></div>
+      <div><h3>Rebase interativo</h3><p>Reordenar, squash, fixup e drop. Cherry-pick, revert, reset, stash.</p></div>
+      <div><h3>Monitor de comandos</h3><p>Veja cada <code>git</code> executado, pronto para colar no terminal.</p></div>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-spec">
+    <div class="two">
+      <div>
+        <h2 id="h-spec">Especificações</h2>
+        <table>
+          <tr><th scope="row">Versão</th><td>0.1.6</td></tr>
+          <tr><th scope="row">Sistema</th><td>Windows x64</td></tr>
+          <tr><th scope="row">Requisito</th><td>Git instalado e no <code>PATH</code> (usa o Git do sistema e o Git Credential Manager)</td></tr>
+          <tr><th scope="row">Instalador</th><td>NSIS <code>.exe</code>, não assinado</td></tr>
+          <tr><th scope="row">Tecnologia</th><td>Electron + React + TypeScript</td></tr>
+          <tr><th scope="row">Segurança</th><td>Git via <code>execFile</code> sem shell, IPC validado (zod), <code>contextIsolation</code>, <code>sandbox</code>, CSP restritiva</td></tr>
+          <tr><th scope="row">Preço</th><td>Grátis</td></tr>
+        </table>
+      </div>
+      <div>
+        <h2>O que vem na caixa</h2>
+        <ul class="box">
+          <li>Grafo em 3 colunas com linha WIP</li>
+          <li>Stage/unstage por hunk</li>
+          <li>Diff unificado ou lado a lado</li>
+          <li>Editor de conflitos por bloco</li>
+          <li>Desfazer/Refazer pelo reflog</li>
+          <li>Rebase interativo</li>
+          <li>Fetch --prune, pull ff-only/merge/rebase</li>
+          <li>Force push --force-with-lease</li>
+          <li>Histórico do arquivo e blame</li>
+          <li>Busca Ctrl+F (mensagem, autor, hash, conteúdo)</li>
+          <li>Abas com sessão restaurada</li>
+          <li>Clonar por URL e git init</li>
+          <li>Pull Requests do GitHub</li>
+          <li>IA com sua chave (Anthropic, OpenAI, Gemini, Ollama)</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-faq">
+    <h2 id="h-faq">Perguntas antes de baixar</h2>
+    <details><summary>É grátis mesmo? Qual é a pegadinha?</summary><p>É gratuito, sem plano pago e sem cadastro. A IA é opcional e usa a sua própria chave, então qualquer custo de API fica com o seu provedor.</p></details>
+    <details><summary>Por que o Windows mostra um aviso ao instalar?</summary><p>O instalador ainda não é assinado digitalmente, e o SmartScreen avisa sobre todo app de editor desconhecido. Clique em “Mais informações” e “Executar assim mesmo”. Baixe só do link oficial no GitHub Releases.</p></details>
+    <details><summary>Preciso instalar o Git separado?</summary><p>Sim. O GitMonster usa o <code>git</code> do seu sistema. Se <code>git --version</code> funciona no terminal, está pronto. Suas credenciais continuam no Git Credential Manager.</p></details>
+    <details><summary>Meu código ou meus tokens saem do computador?</summary><p>Não há telemetria. Tokens e chaves ficam criptografados com DPAPI e nunca chegam à interface. Com a IA ligada, o app pede consentimento antes do primeiro envio ao provedor que você escolheu.</p></details>
+    <details><summary>E se eu fizer besteira num merge ou reset?</summary><p>Use Desfazer: o app volta a última operação (commit, amend, merge, pull, cherry-pick, revert, reset, checkout) pelo reflog.</p></details>
+    <details><summary>Funciona no macOS ou Linux?</summary><p>Hoje não. A versão atual é só para Windows x64.</p></details>
+  </section>
+</main>
+
+<footer><div class="wrap">GitMonster 0.1.6 · Grátis · Windows x64</div></footer>
+
+<div class="mbar" id="mbar">
+  <b>Grátis</b>
+  <a class="btn" href="https://github.com/carlosbrito/gitmonster-releases/releases/latest" data-event="pdp_download_click" data-location="sticky">Baixar para Windows</a>
+</div>
+
+<script>
+  // Galeria
+  var tabs = document.querySelectorAll('.thumbs [role=tab]'), tag = document.querySelector('.stage .tag');
+  tabs.forEach(function(t, i){
+    t.addEventListener('click', function(){
+      tabs.forEach(function(o){ o.setAttribute('aria-selected','false'); document.getElementById(o.getAttribute('aria-controls')).classList.remove('on'); });
+      t.setAttribute('aria-selected','true'); document.getElementById(t.getAttribute('aria-controls')).classList.add('on');
+      tag.textContent = t.dataset.label;
+      push('gallery_view', {slide: i+1});
+    });
+    t.addEventListener('keydown', function(e){
+      if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+      var n = tabs[(i + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length]; n.focus(); n.click();
+    });
+  });
+  // Medição
+  window.dataLayer = window.dataLayer || [];
+  function push(ev, x){ window.dataLayer.push(Object.assign({event:ev}, x||{})); }
+  document.addEventListener('click', function(e){ var a = e.target.closest('[data-event]'); if(a) push(a.dataset.event, {location:a.dataset.location||'buybox'}); });
+  document.querySelectorAll('details').forEach(function(d){ d.addEventListener('toggle', function(){ if(d.open) push('faq_open', {q:d.querySelector('summary').textContent}); }); });
+  // Barra fixa mobile quando o botão principal sai da tela
+  if ('IntersectionObserver' in window){
+    var bar = document.getElementById('mbar');
+    new IntersectionObserver(function(en){ bar.classList.toggle('show', !en[0].isIntersecting && en[0].boundingClientRect.top < 0); }).observe(document.getElementById('cta'));
+  }
+</script>
+</body>
+</html>
