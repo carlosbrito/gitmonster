@@ -510,9 +510,12 @@ describe("AiService com git real e provedor falso", () => {
             resolve(anthropicText(group("ok", "0.9")));
           }
         });
+      // Só cancela depois que a.txt terminou de gravar: o cancelamento não desfaz o que já foi aplicado.
+      let aDone: () => void = () => {};
+      const aApplied = new Promise<void>((r) => (aDone = r));
       const service = await setup();
-      const pending = service.conflictBatch(dir, names, "lote");
-      await third;
+      const pending = service.conflictBatch(dir, names, "lote", (p) => p.item?.path === "a.txt" && aDone());
+      await Promise.all([third, aApplied]);
       service.cancel("lote");
       const r = await pending;
 
